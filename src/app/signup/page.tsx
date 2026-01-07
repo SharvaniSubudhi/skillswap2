@@ -25,7 +25,12 @@ import { useEffect } from 'react';
 
 const formSchema = z.object({
   displayName: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
-  email: z.string().email({ message: 'Invalid email address.' }),
+  email: z
+    .string()
+    .email({ message: 'Invalid email address.' })
+    .refine((email) => email.endsWith('.edu.in'), {
+      message: 'Registration is restricted to institutional (.edu.in) emails only.',
+    }),
   password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
   personalMeetLink: z.string().url({ message: 'Please enter a valid Google Meet URL.' }),
 });
@@ -39,6 +44,7 @@ export default function SignUpPage() {
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
+    mode: 'onChange', // Validate on change to disable button
     defaultValues: {
       displayName: '',
       email: '',
@@ -77,6 +83,8 @@ export default function SignUpPage() {
     }
   }
 
+  const { isValid } = form.formState;
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12">
         <div className="mx-auto flex w-full max-w-sm flex-col items-center justify-center space-y-6">
@@ -113,7 +121,7 @@ export default function SignUpPage() {
                         <FormItem>
                         <FormLabel>Email</FormLabel>
                         <FormControl>
-                            <Input placeholder="name@example.com" {...field} />
+                            <Input placeholder="student@college.edu.in" {...field} />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
@@ -146,7 +154,7 @@ export default function SignUpPage() {
                     )}
                     />
                     {error && <p className="text-sm font-medium text-destructive">{error}</p>}
-                    <Button type="submit" className="w-full">
+                    <Button type="submit" className="w-full" disabled={!isValid}>
                     Sign Up
                     </Button>
                 </form>
