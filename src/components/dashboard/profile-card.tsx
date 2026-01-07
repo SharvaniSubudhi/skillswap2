@@ -2,6 +2,7 @@ import Image from 'next/image';
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Timestamp } from 'firebase/firestore';
 
 interface ProfileCardProps {
   user: User;
@@ -12,6 +13,13 @@ export function ProfileCard({ user }: ProfileCardProps) {
     .split(' ')
     .map((n) => n[0])
     .join('');
+
+  const getCreatedAtDate = () => {
+    if (user.createdAt instanceof Timestamp) {
+      return user.createdAt.toDate();
+    }
+    return user.createdAt;
+  }
 
   return (
     <Card className="overflow-hidden shadow-lg transition-shadow duration-300 hover:shadow-xl">
@@ -34,7 +42,7 @@ export function ProfileCard({ user }: ProfileCardProps) {
         </div>
       </CardHeader>
       <CardContent className="p-4 text-sm">
-        <p>Member since {user.createdAt.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+        <p>Member since {getCreatedAtDate().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
       </CardContent>
     </Card>
   );

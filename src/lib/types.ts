@@ -1,4 +1,7 @@
+import type { Timestamp } from 'firebase/firestore';
+
 export interface User {
+  id?: string;
   uid: string;
   displayName: string;
   email: string;
@@ -6,6 +9,6 @@ export interface User {
   personalMeetLink: string;
   skillsToLearn: string[];
   verifiedSkills: string[];
-  createdAt: Date;
+  createdAt: Date | Timestamp;
   avatarUrl: string;
 }
