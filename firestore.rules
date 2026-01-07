@@ -1,0 +1,92 @@
+/**
+ * Core Philosophy: This ruleset enforces a strict user-ownership model. All user-specific data is 
+ * contained within a user's own document, and a user can only ever access their own data. The default 
+ * security posture is to deny all access unless explicitly granted to the document owner.
+ *
+ * Data Structure: All application data is organized under a single top-level collection: `/users`. 
+ * Each user's profile and related information is stored in a document where the document ID is the 
+ * user's Firebase Authentication UID (e.g., /users/{userId}).
+ *
+ * Key Security Decisions:
+ * - User Isolation: Users are strictly isolated from one another. A user cannot read, write, or even 
+ *   discover the existence of other users' data.
+ * - No Public Listing: Listing documents in the top-level `/users` collection is explicitly forbidden 
+ *   to protect user privacy and prevent data scraping.
+ * - Self-Creation: A user is permitted to create their own user document upon sign-up, but only if the
+ *   document ID matches their own authentication UID.
+ *
+ * Denormalization for Authorization: This security model primarily uses path-based authorization 
+ * (checking the `userId` in the path against `request.auth.uid`). To ensure data integrity, the `uid` 
+ * field within the user document is required on creation to match the path, creating a permanent, 
+ * immutable link between the document and its owner. This avoids any need for cross-document reads (`get()`) 
+ * and makes ownership checks fast and efficient.
+ *
+ * Structural Segregation: The current model only includes private user data, so all data resides within 
+ * the user-owned document tree. If public data were introduced, it would be placed in a separate 
+ * top-level collection to maintain a clear and secure separation.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions for readable, reusable logic
+    
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user's UID matches the given userId.
+     * This is the primary function for verifying document ownership.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Checks for ownership on an existing document. Used for update and delete
+     * operations to prevent acting on documents that do not exist.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+    
+    /**
+     * Validates required user data on creation.
+     * Ensures the internal 'uid' field matches the document's path ID,
+     * permanently linking the document to the owner.
+     */
+    function hasValidUserDataOnCreate(userId) {
+      return request.resource.data.uid == userId;
+    }
+    
+    /**
+     * Validates user data on update.
+     * Enforces immutability of the 'uid' field to prevent ownership transfer.
+     */
+    function hasValidUserDataOnUpdate() {
+      // The user ID (uid) must never change once a document is created.
+      return request.resource.data.uid == resource.data.uid;
+    }
+
+    /**
+     * @description Manages user profile documents. Access is restricted to the owner.
+     * @path /users/{userId}
+     * @allow (create) A new user (auth.uid='user_abc') creating their own profile at '/users/user_abc'.
+     * @allow (get) An existing user (auth.uid='user_abc') reading their own profile from '/users/user_abc'.
+     * @deny (list) Any user, signed in or not, attempting to list all documents in the '/users' collection.
+     * @deny (update) A signed-in user (auth.uid='user_abc') trying to modify another user's profile at '/users/user_xyz'.
+     * @principle Restricts access to a user's own data tree and enforces relational integrity.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && hasValidUserDataOnCreate(userId);
+      allow update: if isExistingOwner(userId) && hasValidUserDataOnUpdate();
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user in the SkillSwap Connect application.",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Unique identifier for the user, provided by the authentication system. (Primary Key)"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The user's display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "credits": {
+          "type": "number",
+          "description": "The user's available credits for skill sharing."
+        },
+        "personalMeetLink": {
+          "type": "string",
+          "description": "A permanent Google Meet URL provided by the user."
+        },
+        "skillsToLearn": {
+          "type": "array",
+          "description": "An array of skills the user wants to learn.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "verifiedSkills": {
+          "type": "array",
+          "description": "An array of skills the user has been verified to possess.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "credits",
+        "personalMeetLink",
+        "skillsToLearn",
+        "verifiedSkills",
+        "createdAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information. Uses path-based ownership, ensuring that only the authenticated user (or an admin) can access their profile data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user, obtained from Firebase Authentication."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to prioritize security, scalability, and debuggability, adhering to the core design principles and strategy mandates. We achieve Authorization Independence (CRITICAL) by avoiding `get()` calls in security rules. The structure uses path-based ownership for user data, ensuring clear ownership and simplifies rules. By using dedicated collections and denormalizing user roles into documents, we establish a homogeneous security posture (all documents in a collection share the same security requirements) via structural segregation. This approach facilitates secure `list` operations (QAPs). The structure also supports the integrity of ownership, timestamps, and denormalized data (Invariants)."
+  }
+}
