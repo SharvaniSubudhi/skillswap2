@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { McqQuestionSchema } from '@/ai/flows/skill-test-generator';
+import { McqQuestionSchema } from '@/lib/types';
 import * as z from 'zod';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';

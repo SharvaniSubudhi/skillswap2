@@ -30,7 +30,8 @@ import {
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Loader2 } from 'lucide-react';
-import { generateSkillTest, SkillTestOutput } from '@/ai/flows/skill-test-generator';
+import { generateSkillTest } from '@/ai/flows/skill-test-generator';
+import type { SkillTestOutput } from '@/lib/types';
 import { Quiz } from './quiz';
 import { Badge, ProficiencyLevel, VerifiedSkill } from '@/lib/types';
 import { useFirestore, updateDocumentNonBlocking } from '@/firebase';
