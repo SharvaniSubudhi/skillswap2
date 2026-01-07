@@ -10,7 +10,28 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { User } from '@/lib/types';
+import { User, VerifiedSkill } from '@/lib/types';
+
+// We only need a subset of the user data for the prompt.
+const PromptUserSchema = z.object({
+  uid: z.string(),
+  displayName: z.string(),
+  email: z.string().email(),
+  avatarUrl: z.string().url(),
+  verifiedSkills: z.array(z.object({
+    skill: z.string(),
+    level: z.string(), // Keep it simple for the prompt
+    badge: z.string(),
+  })),
+});
+
+const PromptCurrentUserSchema = PromptUserSchema.extend({
+  skillsToLearn: z.array(z.string()),
+});
+
+// The full user object is needed for the output to render the card
+const OutputUserSchema = z.custom<User>();
+
 
 const SkillMatchingInputSchema = z.object({
   currentUser: z.custom<User>(),
@@ -19,7 +40,7 @@ const SkillMatchingInputSchema = z.object({
 export type SkillMatchingInput = z.infer<typeof SkillMatchingInputSchema>;
 
 const SkillMatchSchema = z.object({
-  user: z.custom<User>(),
+  user: OutputUserSchema,
   matchingSkills: z.array(z.string()),
 });
 
@@ -36,7 +57,10 @@ export async function suggestSkillMatches(
 
 const skillMatchingPrompt = ai.definePrompt({
   name: 'skillMatchingPrompt',
-  input: {schema: SkillMatchingInputSchema},
+  input: {schema: z.object({
+      currentUser: PromptCurrentUserSchema,
+      otherUsers: z.array(PromptUserSchema)
+  })},
   output: {schema: SkillMatchingOutputSchema},
   prompt: `You are an AI skill matching agent. Your goal is to find the best peer-to-peer skill sharing matches.
 
@@ -50,12 +74,12 @@ Potential Peers:
 ---
 {{/each}}
 
-Analyze the list of potential peers. For each peer, determine if their 'Verified Skills' are a good match for the 'Current User''s 'skillsToLearn'.
+Analyze the list of potential peers. For each peer, determine if any of their 'Verified Skills' (just the 'skill' name) are a good match for the 'Current User''s 'skillsToLearn'.
 
 A good match means there is at least one overlapping skill.
 
 Your response must be a JSON object containing a 'suggestedMatches' array. Each object in the array should represent a matched user and include:
-1.  'user': The full user object of the matched peer.
+1.  'user': The full user object of the matched peer (you are provided the full user object, so return it as is).
 2.  'matchingSkills': An array of strings listing the specific skills that overlap between the current user's learning goals and the peer's verified skills.
 
 If no matches are found, return an empty 'suggestedMatches' array.
@@ -82,10 +106,32 @@ const skillMatchingFlow = ai.defineFlow(
       return { suggestedMatches: [] };
     }
 
-    const {output} = await skillMatchingPrompt({
-      currentUser: input.currentUser,
-      otherUsers: potentialPeers,
-    });
-    return output!;
+    // The prompt only needs a subset of the data, so we map it.
+    const promptInput = {
+        currentUser: {
+            ...input.currentUser,
+            // Map verifiedSkills to the simpler schema for the prompt
+            verifiedSkills: input.currentUser.verifiedSkills.map(s => ({ skill: s.skill, level: s.level, badge: s.badge }))
+        },
+        otherUsers: potentialPeers.map(u => ({
+            ...u,
+            verifiedSkills: u.verifiedSkills.map(s => ({ skill: s.skill, level: s.level, badge: s.badge }))
+        }))
+    }
+
+    const {output} = await skillMatchingPrompt(promptInput);
+
+    // The model will return the full user object we provided it.
+    // We just need to ensure the types are correct on the way out.
+    if (output && output.suggestedMatches) {
+        const validatedMatches = output.suggestedMatches.map(match => ({
+            ...match,
+            user: input.otherUsers.find(u => u.uid === (match.user as any).uid) as User
+        })).filter(match => match.user); // Filter out any potential mismatches
+
+        return { suggestedMatches: validatedMatches };
+    }
+    
+    return { suggestedMatches: [] };
   }
 );

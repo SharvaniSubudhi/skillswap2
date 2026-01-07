@@ -117,6 +117,7 @@ function Dashboard() {
             <SkillsCard
               skillsToLearn={userData.skillsToLearn}
               verifiedSkills={userData.verifiedSkills}
+              userId={userData.uid}
             />
             <PeerSuggestions
               matchedUsers={matchedUsers}

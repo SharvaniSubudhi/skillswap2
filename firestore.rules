@@ -58,16 +58,42 @@ service cloud.firestore {
      * permanently linking the document to the owner.
      */
     function hasValidUserDataOnCreate(userId) {
-      return request.resource.data.uid == userId;
+      let data = request.resource.data;
+      return data.uid == userId &&
+             data.displayName is string &&
+             data.email is string &&
+             data.credits == 10 &&
+             data.personalMeetLink is string &&
+             data.skillsToLearn.size() == 0 &&
+             data.verifiedSkills.size() == 0 &&
+             data.createdAt == request.time;
     }
     
     /**
      * Validates user data on update.
-     * Enforces immutability of the 'uid' field to prevent ownership transfer.
+     * Enforces immutability of critical fields and validates new verified skills.
      */
     function hasValidUserDataOnUpdate() {
-      // The user ID (uid) must never change once a document is created.
-      return request.resource.data.uid == resource.data.uid;
+      let data = request.resource.data;
+      let oldData = resource.data;
+      
+      // Immutable fields
+      let isUIDUnchanged = data.uid == oldData.uid;
+      let isEmailUnchanged = data.email == oldData.email;
+      let isCreatedAtUnchanged = data.createdAt == oldData.createdAt;
+
+      // Validates the structure of a single verified skill item.
+      function isValidVerifiedSkill(skill) {
+        return skill.skill is string &&
+               skill.level in ['Basic', 'Intermediate', 'Advanced'] &&
+               skill.badge in ['Bronze', 'Silver', 'Gold'];
+      }
+
+      // Ensure all items in the verifiedSkills list are valid
+      let areVerifiedSkillsValid = data.verifiedSkills.size() == 0 || 
+                                   data.verifiedSkills.all(skill -> isValidVerifiedSkill(skill));
+      
+      return isUIDUnchanged && isEmailUnchanged && isCreatedAtUnchanged && areVerifiedSkillsValid;
     }
 
     /**
