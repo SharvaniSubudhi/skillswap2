@@ -1,46 +1,18 @@
 import Image from 'next/image';
 import type { User } from '@/lib/types';
-import { suggestSkillMatches } from '@/ai/flows/skill-matching-suggestions';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Sparkles, MessageSquare } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface PeerSuggestionsProps {
-  currentUser: User;
-  otherUsers: User[];
+  matchedUsers: { user: User, matchingSkills: string[] }[];
+  isLoading: boolean;
 }
 
-const getIntersection = (arr1: string[], arr2: string[]): string[] => {
-  const lowerCaseArr2 = new Set(arr2.map(s => s.toLowerCase()));
-  return arr1.filter(skill => lowerCaseArr2.has(skill.toLowerCase()));
-};
-
-export async function PeerSuggestions({ currentUser, otherUsers }: PeerSuggestionsProps) {
-  const matchedUsers: { user: User, matchingSkills: string[] }[] = [];
-  const skillsToLearn = currentUser.skillsToLearn;
-
-  for (const otherUser of otherUsers) {
-    if (otherUser.uid === currentUser.uid) continue;
-
-    try {
-      const result = await suggestSkillMatches({
-        skillsToLearn,
-        verifiedSkills: otherUser.verifiedSkills,
-      });
-      
-      if (result && result.suggestedMatches && result.suggestedMatches.length > 0) {
-        const matchingSkills = getIntersection(skillsToLearn, otherUser.verifiedSkills);
-        if (matchingSkills.length > 0) {
-          matchedUsers.push({ user: otherUser, matchingSkills });
-        }
-      }
-    } catch (e) {
-      console.error(`AI skill matching failed for user ${otherUser.uid}:`, e);
-    }
-  }
-
+export function PeerSuggestions({ matchedUsers, isLoading }: PeerSuggestionsProps) {
   return (
     <Card className="shadow-lg transition-shadow duration-300 hover:shadow-xl">
       <CardHeader>
@@ -51,7 +23,22 @@ export async function PeerSuggestions({ currentUser, otherUsers }: PeerSuggestio
         <CardDescription>AI-powered suggestions to help you find the right peer.</CardDescription>
       </CardHeader>
       <CardContent>
-        {matchedUsers.length > 0 ? (
+        {isLoading ? (
+            <div className="space-y-4">
+                {[...Array(3)].map((_, i) => (
+                    <div key={i} className="flex items-center justify-between rounded-lg border bg-card p-4">
+                        <div className="flex items-center gap-4">
+                            <Skeleton className="h-12 w-12 rounded-full" />
+                            <div className="space-y-2">
+                                <Skeleton className="h-4 w-[150px]" />
+                                <Skeleton className="h-4 w-[250px]" />
+                            </div>
+                        </div>
+                        <Skeleton className="h-8 w-8" />
+                    </div>
+                ))}
+            </div>
+        ) : matchedUsers.length > 0 ? (
           <ul className="space-y-4">
             {matchedUsers.map(({ user, matchingSkills }) => {
               const initials = user.displayName.split(' ').map((n) => n[0]).join('');

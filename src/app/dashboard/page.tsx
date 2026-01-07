@@ -10,7 +10,14 @@ import { doc, collection } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import type { User } from '@/lib/types';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { suggestSkillMatches } from '@/ai/flows/skill-matching-suggestions';
+
+const getIntersection = (arr1: string[], arr2: string[]): string[] => {
+  if (!arr1 || !arr2) return [];
+  const lowerCaseArr2 = new Set(arr2.map(s => s.toLowerCase()));
+  return arr1.filter(skill => lowerCaseArr2.has(skill.toLowerCase()));
+};
 
 function Dashboard() {
   const { user, isUserLoading } = useUser();
@@ -22,12 +29,52 @@ function Dashboard() {
 
   const usersColRef = useMemoFirebase(() => collection(firestore, 'users'), [firestore]);
   const { data: otherUsersData, isLoading: areOtherUsersLoading } = useCollection<User>(usersColRef);
+
+  const [matchedUsers, setMatchedUsers] = useState<{ user: User; matchingSkills: string[] }[]>([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(true);
   
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/login');
     }
   }, [user, isUserLoading, router]);
+
+  useEffect(() => {
+    async function fetchMatches() {
+      if (!userData || !otherUsersData) return;
+
+      const skillsToLearn = userData.skillsToLearn;
+      const otherUsers = otherUsersData.filter(u => u.id !== user?.uid);
+      const matches: { user: User, matchingSkills: string[] }[] = [];
+
+      for (const otherUser of otherUsers) {
+        if (otherUser.uid === userData.uid) continue;
+
+        try {
+          const result = await suggestSkillMatches({
+            skillsToLearn,
+            verifiedSkills: otherUser.verifiedSkills,
+          });
+          
+          if (result && result.suggestedMatches && result.suggestedMatches.length > 0) {
+            const matchingSkills = getIntersection(skillsToLearn, otherUser.verifiedSkills);
+            if (matchingSkills.length > 0) {
+              matches.push({ user: otherUser, matchingSkills });
+            }
+          }
+        } catch (e) {
+          console.error(`AI skill matching failed for user ${otherUser.uid}:`, e);
+        }
+      }
+      setMatchedUsers(matches);
+      setSuggestionsLoading(false);
+    }
+
+    if(userData && otherUsersData) {
+      fetchMatches();
+    }
+  }, [userData, otherUsersData, user?.uid]);
+
 
   const isLoading = isUserLoading || isUserDocLoading || areOtherUsersLoading;
   
@@ -43,8 +90,6 @@ function Dashboard() {
       </div>
     )
   }
-
-  const otherUsers = otherUsersData.filter(u => u.id !== user?.uid);
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -62,8 +107,8 @@ function Dashboard() {
               verifiedSkills={userData.verifiedSkills}
             />
             <PeerSuggestions
-              currentUser={userData}
-              otherUsers={otherUsers}
+              matchedUsers={matchedUsers}
+              isLoading={suggestionsLoading}
             />
           </div>
         </div>
