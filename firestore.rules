@@ -9,9 +9,7 @@
  *
  * Key Security Decisions:
  * - User Isolation: Users are strictly isolated from one another. A user cannot read, write, or even 
- *   discover the existence of other users' data.
- * - No Public Listing: Listing documents in the top-level `/users` collection is explicitly forbidden 
- *   to protect user privacy and prevent data scraping.
+ *   discover the existence of other users' data, except for listing for skill matching.
  * - Self-Creation: A user is permitted to create their own user document upon sign-up, but only if the
  *   document ID matches their own authentication UID.
  *
@@ -77,13 +75,13 @@ service cloud.firestore {
      * @path /users/{userId}
      * @allow (create) A new user (auth.uid='user_abc') creating their own profile at '/users/user_abc'.
      * @allow (get) An existing user (auth.uid='user_abc') reading their own profile from '/users/user_abc'.
-     * @deny (list) Any user, signed in or not, attempting to list all documents in the '/users' collection.
+     * @allow (list) Signed-in users can list other users for skill matching.
      * @deny (update) A signed-in user (auth.uid='user_abc') trying to modify another user's profile at '/users/user_xyz'.
      * @principle Restricts access to a user's own data tree and enforces relational integrity.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
-      allow list: if false;
+      allow list: if isSignedIn();
       allow create: if isOwner(userId) && hasValidUserDataOnCreate(userId);
       allow update: if isExistingOwner(userId) && hasValidUserDataOnUpdate();
       allow delete: if isExistingOwner(userId);
