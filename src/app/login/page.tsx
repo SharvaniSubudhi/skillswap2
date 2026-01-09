@@ -47,11 +47,10 @@ export default function LoginPage() {
   }, [user, isUserLoading, router]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    try {
-      initiateEmailSignIn(auth, values.email, values.password);
-    } catch (e: any) {
-      setError(e.message);
-    }
+    setError(null); // Clear previous errors
+    initiateEmailSignIn(auth, values.email, values.password, (errorMessage) => {
+        setError(errorMessage);
+    });
   }
 
   return (
