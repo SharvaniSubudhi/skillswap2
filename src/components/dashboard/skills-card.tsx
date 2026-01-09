@@ -1,12 +1,15 @@
 'use client';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { BookOpen, BadgeCheck, Award, PlusCircle } from 'lucide-react';
+import { BookOpen, BadgeCheck, Award, PlusCircle, X } from 'lucide-react';
 import type { VerifiedSkill } from '@/lib/types';
 import { SkillVerificationDialog } from './skill-verification-dialog';
 import { AddSkillDialog } from './add-skill-dialog';
 import { Button } from '../ui/button';
 import { useState } from 'react';
+import { useFirestore, updateDocumentNonBlocking } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 
 interface SkillsCardProps {
   skillsToLearn: string[];
@@ -17,6 +20,8 @@ interface SkillsCardProps {
 export function SkillsCard({ skillsToLearn, verifiedSkills, userId }: SkillsCardProps) {
   const [isVerificationDialogOpen, setIsVerificationDialogOpen] = useState(false);
   const [isAddSkillDialogOpen, setIsAddSkillDialogOpen] = useState(false);
+  const firestore = useFirestore();
+  const { toast } = useToast();
 
   const getBadgeColor = (badge: 'Bronze' | 'Silver' | 'Gold') => {
     switch (badge) {
@@ -28,6 +33,27 @@ export function SkillsCard({ skillsToLearn, verifiedSkills, userId }: SkillsCard
         return 'bg-[#ffd700] hover:bg-[#ffd700]/90 text-black';
       default:
         return 'bg-primary';
+    }
+  };
+
+  const handleSkillDelete = async (skillToDelete: string) => {
+    try {
+      const userRef = doc(firestore, 'users', userId);
+      const updatedSkills = skillsToLearn.filter(skill => skill !== skillToDelete);
+      
+      updateDocumentNonBlocking(userRef, { skillsToLearn: updatedSkills });
+
+      toast({
+        title: 'Skill Removed',
+        description: `${skillToDelete} has been removed from your learning goals.`,
+      });
+    } catch (error) {
+      console.error('Failed to delete skill:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not remove the skill. Please try again.',
+      });
     }
   };
 
@@ -54,8 +80,15 @@ export function SkillsCard({ skillsToLearn, verifiedSkills, userId }: SkillsCard
             <div className="flex flex-wrap gap-2">
               {skillsToLearn.length > 0 ? (
                 skillsToLearn.map((skill) => (
-                  <Badge key={skill} variant="secondary" className="px-3 py-1 text-sm">
-                    {skill}
+                   <Badge key={skill} variant="secondary" className="px-3 py-1 text-sm flex items-center gap-2">
+                    <span>{skill}</span>
+                    <button 
+                        onClick={() => handleSkillDelete(skill)} 
+                        className="rounded-full opacity-50 hover:opacity-100 hover:bg-destructive/20 hover:text-destructive transition-colors focus:outline-none"
+                        aria-label={`Remove ${skill}`}
+                    >
+                        <X className="h-3 w-3" />
+                    </button>
                   </Badge>
                 ))
               ) : (
