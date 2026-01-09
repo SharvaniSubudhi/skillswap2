@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { BookOpen, BadgeCheck, Award, PlusCircle } from 'lucide-react';
 import type { VerifiedSkill } from '@/lib/types';
 import { SkillVerificationDialog } from './skill-verification-dialog';
+import { AddSkillDialog } from './add-skill-dialog';
 import { Button } from '../ui/button';
 import { useState } from 'react';
 
@@ -14,7 +15,8 @@ interface SkillsCardProps {
 }
 
 export function SkillsCard({ skillsToLearn, verifiedSkills, userId }: SkillsCardProps) {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isVerificationDialogOpen, setIsVerificationDialogOpen] = useState(false);
+  const [isAddSkillDialogOpen, setIsAddSkillDialogOpen] = useState(false);
 
   const getBadgeColor = (badge: 'Bronze' | 'Silver' | 'Gold') => {
     switch (badge) {
@@ -32,25 +34,23 @@ export function SkillsCard({ skillsToLearn, verifiedSkills, userId }: SkillsCard
 
   return (
     <>
-      <Card className="shadow-lg transition-shadow duration-300 hover:shadow-xl">
+      <Card className="shadow-lg transition-shadow duration-300 hover:shadow-xl h-full">
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Your Skills</CardTitle>
-              <CardDescription>Manage your learning goals and showcase your expertise.</CardDescription>
-            </div>
-             <Button variant="outline" size="sm" onClick={() => setIsDialogOpen(true)}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Verify New Skill
-            </Button>
-          </div>
+          <CardTitle>Your Skills</CardTitle>
+          <CardDescription>Manage your learning goals and showcase your expertise.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div>
-            <h3 className="mb-3 flex items-center text-lg font-semibold">
-              <BookOpen className="mr-2 h-5 w-5 text-accent" />
-              Skills to Learn
-            </h3>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="flex items-center text-lg font-semibold">
+                <BookOpen className="mr-2 h-5 w-5 text-accent" />
+                Skills to Learn
+              </h3>
+              <Button variant="outline" size="sm" onClick={() => setIsAddSkillDialogOpen(true)}>
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  Add
+              </Button>
+            </div>
             <div className="flex flex-wrap gap-2">
               {skillsToLearn.length > 0 ? (
                 skillsToLearn.map((skill) => (
@@ -64,10 +64,16 @@ export function SkillsCard({ skillsToLearn, verifiedSkills, userId }: SkillsCard
             </div>
           </div>
           <div>
-            <h3 className="mb-3 flex items-center text-lg font-semibold">
-              <BadgeCheck className="mr-2 h-5 w-5 text-primary" />
-              Verified Skills
-            </h3>
+             <div className="flex items-center justify-between mb-3">
+                <h3 className="flex items-center text-lg font-semibold">
+                    <BadgeCheck className="mr-2 h-5 w-5 text-primary" />
+                    Verified Skills
+                </h3>
+                <Button variant="outline" size="sm" onClick={() => setIsVerificationDialogOpen(true)}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Verify New Skill
+                </Button>
+            </div>
             <div className="flex flex-wrap gap-2">
               {verifiedSkills.length > 0 ? (
                 verifiedSkills.map(({ skill, level, badge }) => (
@@ -87,7 +93,8 @@ export function SkillsCard({ skillsToLearn, verifiedSkills, userId }: SkillsCard
           </div>
         </CardContent>
       </Card>
-      <SkillVerificationDialog open={isDialogOpen} onOpenChange={setIsDialogOpen} userId={userId} existingSkills={verifiedSkills} />
+      <AddSkillDialog open={isAddSkillDialogOpen} onOpenChange={setIsAddSkillDialogOpen} userId={userId} existingSkills={skillsToLearn} />
+      <SkillVerificationDialog open={isVerificationDialogOpen} onOpenChange={setIsVerificationDialogOpen} userId={userId} existingSkills={verifiedSkills} />
     </>
   );
 }
