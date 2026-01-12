@@ -10,6 +10,7 @@ import {
   Receipt,
   User,
   LogOut,
+  Inbox,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useUser, useDoc, useMemoFirebase } from '@/firebase';
@@ -22,6 +23,7 @@ import Image from 'next/image';
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '#', label: 'My Sessions', icon: Calendar },
+  { href: '#', label: 'Requested Sessions', icon: Inbox },
   { href: '#', label: 'Wallet', icon: Wallet },
   { href: '#', label: 'Transaction', icon: Receipt },
   { href: '#', label: 'Profile', icon: User },
