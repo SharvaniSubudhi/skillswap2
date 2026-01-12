@@ -1,8 +1,5 @@
 'use client';
 import { useUser, useDoc } from '@/firebase';
-import { ProfileCard } from '@/components/dashboard/profile-card';
-import { CreditsCard } from '@/components/dashboard/credits-card';
-import { MeetCard } from '@/components/dashboard/meet-card';
 import { SkillsCard } from '@/components/dashboard/skills-card';
 import { PeerSuggestions } from '@/components/dashboard/peer-suggestions';
 import { doc, collection, query, where, getDocs } from 'firebase/firestore';
@@ -95,30 +92,16 @@ function Dashboard() {
   }
 
   return (
-    <div className="p-8">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Row 1 */}
-        <CreditsCard credits={userData.credits} />
-        <MeetCard link={userData.personalMeetLink} />
-        <ProfileCard user={userData} />
-
-        {/* Row 2 */}
-        <div className="lg:col-span-3">
-          <SkillsCard
+    <div className="p-8 space-y-6">
+        <SkillsCard
             skillsToLearn={userData.skillsToLearn}
             verifiedSkills={userData.verifiedSkills}
             userId={userData.uid}
-          />
-        </div>
-
-        {/* Row 3 */}
-        <div className="lg:col-span-3">
-          <PeerSuggestions
+        />
+        <PeerSuggestions
             matchedUsers={matchedUsers}
             isLoading={suggestionsLoading || otherUsersLoading}
-          />
-        </div>
-      </div>
+        />
     </div>
   );
 }

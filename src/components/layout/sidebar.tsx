@@ -10,7 +10,6 @@ import {
   Receipt,
   User,
   LogOut,
-  ChevronDown,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useUser, useDoc, useMemoFirebase } from '@/firebase';
