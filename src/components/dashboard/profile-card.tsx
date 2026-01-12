@@ -18,12 +18,13 @@ export function ProfileCard({ user }: ProfileCardProps) {
     if (user.createdAt instanceof Timestamp) {
       return user.createdAt.toDate();
     }
-    return user.createdAt;
+    // This is a simplistic fallback. If createdAt can be a string, more robust parsing is needed.
+    return new Date(user.createdAt as any);
   }
 
   return (
     <Card className="overflow-hidden shadow-lg transition-shadow duration-300 hover:shadow-xl">
-      <CardHeader className="flex flex-row items-center gap-4 bg-secondary/30 p-4">
+      <CardHeader className="flex flex-row items-center gap-4 p-6">
         <Avatar className="h-16 w-16 border-2 border-primary">
           <AvatarImage asChild src={user.avatarUrl} alt={user.displayName}>
             <Image 
@@ -41,7 +42,7 @@ export function ProfileCard({ user }: ProfileCardProps) {
           <p className="text-muted-foreground">{user.email}</p>
         </div>
       </CardHeader>
-      <CardContent className="p-4 text-sm">
+      <CardContent className="p-6 pt-0 text-sm">
         <p>Member since {getCreatedAtDate().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
       </CardContent>
     </Card>

@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Video } from 'lucide-react';
+import { Video, Edit } from 'lucide-react';
 
 interface MeetCardProps {
   link: string;
@@ -10,7 +10,13 @@ export function MeetCard({ link }: MeetCardProps) {
   return (
     <Card className="shadow-lg transition-shadow duration-300 hover:shadow-xl">
       <CardHeader>
-        <CardTitle>Personal Meeting Room</CardTitle>        
+        <div className="flex items-center justify-between">
+          <CardTitle>Personal Meeting Room</CardTitle>
+           <Button variant="ghost" size="icon">
+              <Edit className="h-4 w-4" />
+              <span className="sr-only">Change link</span>
+          </Button>
+        </div>
         <CardDescription>Use this link for your skill sharing sessions.</CardDescription>
       </CardHeader>
       <CardContent>
