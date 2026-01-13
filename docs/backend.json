@@ -38,7 +38,7 @@
           "type": "array",
           "description": "An array of skills the user has been verified to possess.",
           "items": {
-            "type": "string"
+            "$ref": "#/backend/entities/VerifiedSkill"
           }
         },
         "createdAt": {
@@ -55,6 +55,75 @@
         "personalMeetLink",
         "skillsToLearn",
         "verifiedSkills",
+        "createdAt"
+      ]
+    },
+    "VerifiedSkill": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Verified Skill",
+      "type": "object",
+      "description": "Represents a skill that a user has been verified for.",
+      "properties": {
+        "skill": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string",
+          "enum": ["Basic", "Intermediate", "Advanced"]
+        },
+        "badge": {
+          "type": "string",
+          "enum": ["Bronze", "Silver", "Gold"]
+        }
+      },
+      "required": ["skill", "level", "badge"]
+    },
+    "Session": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Session",
+      "type": "object",
+      "description": "Represents a skill sharing session between two users.",
+      "properties": {
+        "participantIds": {
+          "type": "array",
+          "description": "An array containing the UIDs of the two participants.",
+          "items": { "type": "string" }
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the session.",
+          "enum": ["pending", "accepted", "rejected", "completed"]
+        },
+        "teacherId": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "learnerId": { "type": "string" },
+        "learnerName": { "type": "string" },
+        "skill": { "type": "string" },
+        "startTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "meetingLink": { "type": "string" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "participantIds",
+        "status",
+        "teacherId",
+        "teacherName",
+        "learnerId",
+        "learnerName",
+        "skill",
+        "startTime",
+        "endTime",
+        "meetingLink",
         "createdAt"
       ]
     }
@@ -81,6 +150,16 @@
               "description": "The unique ID of the user, obtained from Firebase Authentication."
             }
           ]
+        }
+      },
+      {
+        "path": "/sessions/{sessionId}",
+        "definition": {
+          "entityName": "Session",
+          "schema": {
+            "$ref": "#/backend/entities/Session"
+          },
+          "description": "Stores skill sharing session data. Access is restricted to participants."
         }
       }
     ],

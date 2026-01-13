@@ -22,6 +22,21 @@ export interface User {
   avatarUrl: string;
 }
 
+export interface Session {
+    id: string;
+    participantIds: string[];
+    status: 'pending' | 'accepted' | 'rejected' | 'completed';
+    teacherId: string;
+    teacherName: string;
+    learnerId: string;
+    learnerName: string;
+    skill: string;
+    startTime: Timestamp;
+    endTime: Timestamp;
+    meetingLink: string;
+    createdAt: Timestamp;
+}
+
 // Types for Skill Test Generation
 export const SkillTestInputSchema = z.object({
   skill: z.string().describe('The technical skill to be tested (e.g., "Java", "React").'),

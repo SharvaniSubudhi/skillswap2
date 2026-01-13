@@ -97,6 +97,13 @@ service cloud.firestore {
     }
 
     /**
+     * Checks if the authenticated user is a participant in a session.
+     */
+    function isSessionParticipant() {
+        return isSignedIn() && request.auth.uid in resource.data.participantIds;
+    }
+
+    /**
      * @description Manages user profile documents. Access is restricted to the owner.
      * @path /users/{userId}
      * @allow (create) A new user (auth.uid='user_abc') creating their own profile at '/users/user_abc'.
@@ -111,6 +118,17 @@ service cloud.firestore {
       allow create: if isOwner(userId) && hasValidUserDataOnCreate(userId);
       allow update: if isExistingOwner(userId) && hasValidUserDataOnUpdate();
       allow delete: if isExistingOwner(userId);
+    }
+    
+    /**
+     * @description Manages session documents.
+     * @path /sessions/{sessionId}
+     * @allow (read) Only participants of the session can read the document.
+     * @allow (list) Only participants can list sessions they are in.
+     */
+    match /sessions/{sessionId} {
+      allow read, list: if isSessionParticipant();
+      // Write rules can be added here later (e.g., for creating or updating sessions)
     }
   }
 }
