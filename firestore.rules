@@ -14,10 +14,10 @@ match /skills/{document=**} {
 match /sessions/{document=**} {
   allow read, write: if request.auth != null;
 }
-// Allow users to read their own transactions, and only their own.
+// Allow users to list their own transactions and create them.
 match /transactions/{transactionId} {
-  allow read, create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-  allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+  allow list, create: if request.auth != null && request.query.get('userId') == request.auth.uid;
+  allow get, update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
 }
 }
 }
