@@ -1,12 +1,13 @@
 'use client';
 
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import type { Transaction } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { ArrowUpCircle, ArrowDownCircle, Banknote } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
+import { useMemo } from 'react';
 
 function TransactionCard({ transaction }: { transaction: Transaction }) {
   const isCredit = transaction.type === 'credit';
@@ -44,14 +45,19 @@ export default function TransactionsPage() {
       user
         ? query(
             collection(firestore, 'transactions'),
-            where('userId', '==', user.uid),
-            orderBy('date', 'desc')
+            where('userId', '==', user.uid)
           )
         : null,
     [user, firestore]
   );
 
   const { data: transactions, isLoading } = useCollection<Transaction>(transactionsQuery);
+
+  const sortedTransactions = useMemo(() => {
+    if (!transactions) return [];
+    return [...transactions].sort((a, b) => b.date.toMillis() - a.date.toMillis());
+  }, [transactions]);
+
 
   if (isLoading) {
     return (
@@ -80,9 +86,9 @@ export default function TransactionsPage() {
   return (
     <div className="p-8">
       <h1 className="text-3xl font-bold mb-6">Transaction History</h1>
-      {transactions && transactions.length > 0 ? (
+      {sortedTransactions && sortedTransactions.length > 0 ? (
         <div className="space-y-4">
-          {transactions.map((tx) => (
+          {sortedTransactions.map((tx) => (
             <TransactionCard key={tx.id} transaction={tx} />
           ))}
         </div>
