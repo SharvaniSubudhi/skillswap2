@@ -106,7 +106,7 @@ export default function WalletPage() {
             <div className="space-y-6">
                 <Card className="shadow-lg transition-shadow duration-300 hover:shadow-xl border-primary/20 relative overflow-hidden">
                     <CardContent className="p-6">
-                        <Coins className="absolute -top-4 -right-4 h-28 w-28 text-yellow-400 opacity-20" />
+                        <Coins className="absolute top-4 right-4 h-6 w-6 text-orange-500 opacity-80" />
                          <p className="text-sm text-muted-foreground mb-1">Available Balance</p>
                         <div className="text-6xl font-bold text-primary">{userData?.credits ?? 0}</div>
                         <p className="text-xs text-muted-foreground mt-1">
@@ -133,4 +133,5 @@ export default function WalletPage() {
         </div>
     );
 }
+
 
