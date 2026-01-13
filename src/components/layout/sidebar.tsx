@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Handshake,
   LayoutDashboard,
@@ -13,12 +13,13 @@ import {
   Inbox,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useUser, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser, useDoc, useMemoFirebase, useAuth } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import type { User as UserType } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
+import { signOut } from 'firebase/auth';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -33,6 +34,8 @@ export function Sidebar() {
   const pathname = usePathname();
   const { user } = useUser();
   const firestore = useFirestore();
+  const auth = useAuth();
+  const router = useRouter();
 
   const userDocRef = useMemoFirebase(() => (user ? doc(firestore, 'users', user.uid) : null), [
     user,
@@ -45,6 +48,15 @@ export function Sidebar() {
       .split(' ')
       .map((n) => n[0])
       .join('') || '';
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      router.push('/login');
+    } catch (error) {
+      console.error('Error signing out:', error);
+    }
+  };
 
   return (
     <aside className="flex h-full w-64 flex-col bg-slate-900 text-white">
@@ -93,7 +105,7 @@ export function Sidebar() {
             </Avatar>
             <span className="text-sm font-medium">{userData?.displayName}</span>
           </div>
-          <button className="text-slate-400 hover:text-white">
+          <button onClick={handleLogout} className="text-slate-400 hover:text-white">
             <LogOut className="h-5 w-5" />
           </button>
         </div>
