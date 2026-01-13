@@ -124,10 +124,11 @@ service cloud.firestore {
      * @description Manages session documents.
      * @path /sessions/{sessionId}
      * @allow (read) Only participants of the session can read the document.
-     * @allow (list) Only participants can list sessions they are in.
+     * @allow (list) Users can only list sessions they are a participant in.
      */
     match /sessions/{sessionId} {
-      allow read, list: if isSessionParticipant();
+      allow read: if isSessionParticipant();
+      allow list: if isSignedIn() && request.query.where.get('participantIds', [''])[2] == request.auth.uid;
       // Write rules can be added here later (e.g., for creating or updating sessions)
     }
   }
