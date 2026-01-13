@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { format } from 'date-fns';
+import { format, parse } from 'date-fns';
 import Image from 'next/image';
 
 export default function ProfilePage() {
@@ -29,7 +29,9 @@ export default function ProfilePage() {
 
   const [bio, setBio] = useState('');
   const [meetLink, setMeetLink] = useState('');
-  const [newSlot, setNewSlot] = useState('');
+  const [date, setDate] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
 
   useEffect(() => {
     if (userData) {
@@ -46,14 +48,28 @@ export default function ProfilePage() {
   };
   
   const handleAddSlot = () => {
-    if (!newSlot || !user) return;
+    if (!date || !startTime || !endTime || !user) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Please fill out all time fields.' });
+        return;
+    }
+    
+    // Validate that end time is after start time
+    if (startTime >= endTime) {
+        toast({ variant: 'destructive', title: 'Error', description: 'End time must be after start time.' });
+        return;
+    }
+
     const newAvailability: AvailabilitySlot = {
       id: new Date().toISOString(), // simple unique id
-      date: new Date(newSlot).toISOString(),
+      date,
+      startTime,
+      endTime,
     };
     const updatedAvailability = [...(userData?.availability || []), newAvailability];
     handleUpdate('availability', updatedAvailability, 'New availability slot added.');
-    setNewSlot('');
+    setDate('');
+    setStartTime('');
+    setEndTime('');
   };
 
   const handleDeleteSlot = (slotId: string) => {
@@ -61,11 +77,27 @@ export default function ProfilePage() {
     const updatedAvailability = userData?.availability?.filter(slot => slot.id !== slotId) || [];
     handleUpdate('availability', updatedAvailability, 'Availability slot removed.');
   };
-
+  
   const sortedAvailability = useMemo(() => {
     if (!userData?.availability) return [];
-    return [...userData.availability].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    return [...userData.availability].sort((a, b) => {
+      const dateA = new Date(`${a.date}T${a.startTime}`);
+      const dateB = new Date(`${b.date}T${b.startTime}`);
+      return dateA.getTime() - dateB.getTime();
+    });
   }, [userData?.availability]);
+
+  const formatSlot = (slot: AvailabilitySlot) => {
+    try {
+      const datePart = format(parse(slot.date, 'yyyy-MM-dd', new Date()), 'MMM dd, yyyy');
+      const startPart = format(parse(slot.startTime, 'HH:mm', new Date()), 'h:mm a');
+      const endPart = format(parse(slot.endTime, 'HH:mm', new Date()), 'h:mm a');
+      return `${datePart} | ${startPart} - ${endPart}`;
+    } catch(e) {
+      console.error("Error formatting date:", e);
+      return "Invalid date format";
+    }
+  };
 
 
   if (isLoading || !userData) {
@@ -167,14 +199,25 @@ export default function ProfilePage() {
               <CardDescription>Let others know when you're free to teach.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div>
-                <label htmlFor="slot-time" className="text-sm font-medium mb-2 block">Add a new slot</label>
-                <Input
-                  id="slot-time"
-                  type="datetime-local"
-                  value={newSlot}
-                  onChange={(e) => setNewSlot(e.target.value)}
-                />
+               <div>
+                <label className="text-sm font-medium mb-2 block">Add a new slot</label>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                    <Input
+                        type="date"
+                        value={date}
+                        onChange={(e) => setDate(e.target.value)}
+                    />
+                    <Input
+                        type="time"
+                        value={startTime}
+                        onChange={(e) => setStartTime(e.target.value)}
+                    />
+                    <Input
+                        type="time"
+                        value={endTime}
+                        onChange={(e) => setEndTime(e.target.value)}
+                    />
+                </div>
               </div>
               <Button onClick={handleAddSlot} className="w-full">Add Slot</Button>
             </CardContent>
@@ -189,7 +232,7 @@ export default function ProfilePage() {
                   {sortedAvailability.map((slot) => (
                     <li key={slot.id} className="flex items-center justify-between rounded-md border p-3">
                       <span className="font-medium text-sm">
-                        {format(new Date(slot.date), 'MMM dd, yyyy @ h:mm a')}
+                        {formatSlot(slot)}
                       </span>
                       <Button variant="ghost" size="icon" onClick={() => handleDeleteSlot(slot.id)}>
                         <Trash2 className="h-4 w-4 text-destructive" />

@@ -13,6 +13,8 @@ export interface VerifiedSkill {
 export interface AvailabilitySlot {
   id: string;
   date: string;
+  startTime: string;
+  endTime: string;
 }
 export interface User {
   id?: string;
