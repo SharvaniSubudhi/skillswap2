@@ -2,16 +2,17 @@
 'use client';
 
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, Timestamp } from 'firebase/firestore';
+import { collection, query, where, Timestamp, doc, writeBatch, increment, serverTimestamp } from 'firebase/firestore';
 import { useEffect, useState, useMemo } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Video, Calendar, Clock, User as UserIcon } from 'lucide-react';
+import { Video, Calendar, Clock, User as UserIcon, CheckCircle } from 'lucide-react';
 import type { Session } from '@/lib/types';
 import Image from 'next/image';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
 
 type CategorizedSessions = {
   ongoing: Session[];
@@ -20,9 +21,12 @@ type CategorizedSessions = {
 };
 
 function SessionCard({ session, currentUserId }: { session: Session; currentUserId: string }) {
+  const { toast } = useToast();
+  const firestore = useFirestore();
   const isTeacher = session.teacherId === currentUserId;
   const otherParticipantName = isTeacher ? session.learnerName : session.teacherName;
   const otherParticipantRole = isTeacher ? 'Learner' : 'Teacher';
+  const isCompleted = session.status === 'completed';
 
   const formatTime = (date: Date) => {
     return date.toLocaleTimeString('en-US', {
@@ -41,18 +45,71 @@ function SessionCard({ session, currentUserId }: { session: Session; currentUser
     });
   };
 
+  const handleCompleteSession = async () => {
+    const batch = writeBatch(firestore);
+
+    // 1. Update session status
+    const sessionRef = doc(firestore, 'sessions', session.id);
+    batch.update(sessionRef, { status: 'completed' });
+
+    // 2. Decrement learner's credits
+    const learnerRef = doc(firestore, 'users', session.learnerId);
+    batch.update(learnerRef, { credits: increment(-1) });
+
+    // 3. Increment teacher's credits
+    const teacherRef = doc(firestore, 'users', session.teacherId);
+    batch.update(teacherRef, { credits: increment(1) });
+
+    // 4. Create debit transaction for learner
+    const learnerTxRef = doc(collection(firestore, 'transactions'));
+    batch.set(learnerTxRef, {
+      userId: session.learnerId,
+      amount: 1,
+      type: 'debit',
+      date: serverTimestamp(),
+      description: `Session for ${session.skill}`,
+      peerName: session.teacherName,
+    });
+
+    // 5. Create credit transaction for teacher
+    const teacherTxRef = doc(collection(firestore, 'transactions'));
+    batch.set(teacherTxRef, {
+      userId: session.teacherId,
+      amount: 1,
+      type: 'credit',
+      date: serverTimestamp(),
+      description: `Taught ${session.skill}`,
+      peerName: session.learnerName,
+    });
+
+    try {
+      await batch.commit();
+      toast({
+        title: 'Session Completed!',
+        description: 'Credit has been successfully transferred.',
+      });
+    } catch (error) {
+      console.error('Failed to complete session:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not complete the session. Please try again.',
+      });
+    }
+  };
+
   const startTime = session.startTime.toDate();
   const endTime = session.endTime.toDate();
 
   return (
-    <Card className="shadow-md transition-shadow duration-300 hover:shadow-lg">
+    <Card className="shadow-md transition-shadow duration-300 hover:shadow-lg flex flex-col">
       <CardHeader>
         <CardTitle>{session.skill}</CardTitle>
         <CardDescription>
           Session with {otherParticipantName} ({otherParticipantRole})
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 flex-grow">
         <div className="flex items-center text-sm text-muted-foreground">
           <Calendar className="mr-2 h-4 w-4" />
           <span>{formatDate(startTime)}</span>
@@ -70,6 +127,17 @@ function SessionCard({ session, currentUserId }: { session: Session; currentUser
           </a>
         </Button>
       </CardContent>
+      {isTeacher && !isCompleted && (
+         <CardFooter>
+            <Button
+                onClick={handleCompleteSession}
+                className="w-full mt-4 bg-green-600 hover:bg-green-700 text-white"
+            >
+                <CheckCircle className="mr-2 h-4 w-4" />
+                Mark as Completed
+            </Button>
+         </CardFooter>
+      )}
     </Card>
   );
 }
@@ -106,6 +174,7 @@ function SessionList({
 export default function MySessionsPage() {
   const { user } = useUser();
   const firestore = useFirestore();
+  const [activeTab, setActiveTab] = useState('upcoming');
   const [categorizedSessions, setCategorizedSessions] = useState<CategorizedSessions>({
     ongoing: [],
     upcoming: [],
@@ -118,7 +187,7 @@ export default function MySessionsPage() {
         ? query(
             collection(firestore, 'sessions'),
             where('participantIds', 'array-contains', user.uid),
-            where('status', '==', 'accepted')
+            where('status', 'in', ['accepted', 'completed'])
           )
         : null,
     [firestore, user]
@@ -138,6 +207,11 @@ export default function MySessionsPage() {
       };
 
       sessions.forEach((session) => {
+        if (session.status === 'completed') {
+            newCategorizedSessions.completed.push(session);
+            return;
+        }
+
         const startTime = session.startTime.toDate();
         const endTime = session.endTime.toDate();
 
@@ -145,8 +219,8 @@ export default function MySessionsPage() {
           newCategorizedSessions.ongoing.push(session);
         } else if (now < startTime) {
           newCategorizedSessions.upcoming.push(session);
-        } else {
-          newCategorizedSessions.completed.push(session);
+        } else { // Session time has passed but not marked 'completed'
+          newCategorizedSessions.upcoming.push(session);
         }
       });
       
@@ -192,7 +266,7 @@ export default function MySessionsPage() {
   return (
     <div className="p-8">
       <h1 className="text-3xl font-bold mb-6">My Sessions</h1>
-      <Tabs defaultValue="upcoming" className="w-full">
+      <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="grid w-full grid-cols-3 md:w-1/2">
           <TabsTrigger value="upcoming">Upcoming ({categorizedSessions.upcoming.length})</TabsTrigger>
           <TabsTrigger value="ongoing">Ongoing ({categorizedSessions.ongoing.length})</TabsTrigger>
