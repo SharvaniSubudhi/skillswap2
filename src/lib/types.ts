@@ -46,6 +46,11 @@ export interface Session {
     endTime: Timestamp;
     meetingLink: string;
     createdAt: Timestamp;
+    isRated?: boolean;
+    review?: {
+      rating: number;
+      comment?: string;
+    }
 }
 
 export interface Transaction {

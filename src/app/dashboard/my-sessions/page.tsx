@@ -2,17 +2,19 @@
 'use client';
 
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, Timestamp, doc, writeBatch, increment, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, Timestamp, doc, writeBatch, increment, serverTimestamp, getDoc, runTransaction } from 'firebase/firestore';
 import { useEffect, useState, useMemo } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Video, Calendar, Clock, User as UserIcon, CheckCircle } from 'lucide-react';
-import type { Session } from '@/lib/types';
+import { Video, Calendar, Clock, User as UserIcon, CheckCircle, Star } from 'lucide-react';
+import type { Session, User } from '@/lib/types';
 import Image from 'next/image';
+import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
+import { RatingDialog } from '@/components/dashboard/rating-dialog';
 
 type CategorizedSessions = {
   ongoing: Session[];
@@ -20,10 +22,11 @@ type CategorizedSessions = {
   completed: Session[];
 };
 
-function SessionCard({ session, currentUserId }: { session: Session; currentUserId: string }) {
+function SessionCard({ session, currentUserId, onRate }: { session: Session; currentUserId: string; onRate: (session: Session) => void; }) {
   const { toast } = useToast();
   const firestore = useFirestore();
   const isTeacher = session.teacherId === currentUserId;
+  const isLearner = session.learnerId === currentUserId;
   const otherParticipantName = isTeacher ? session.learnerName : session.teacherName;
   const otherParticipantRole = isTeacher ? 'Learner' : 'Teacher';
   const isCompleted = session.status === 'completed';
@@ -46,6 +49,7 @@ function SessionCard({ session, currentUserId }: { session: Session; currentUser
   };
 
   const handleCompleteSession = async () => {
+    if (!firestore) return;
     const batch = writeBatch(firestore);
 
     // 1. Update session status
@@ -120,24 +124,40 @@ function SessionCard({ session, currentUserId }: { session: Session; currentUser
             {formatTime(startTime)} - {formatTime(endTime)}
           </span>
         </div>
-        <Button asChild className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
-          <a href={session.meetingLink} target="_blank" rel="noopener noreferrer">
-            <Video className="mr-2 h-4 w-4" />
-            Join Meeting
-          </a>
-        </Button>
+         {!isCompleted && (
+            <Button asChild className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
+                <a href={session.meetingLink} target="_blank" rel="noopener noreferrer">
+                    <Video className="mr-2 h-4 w-4" />
+                    Join Meeting
+                </a>
+            </Button>
+         )}
       </CardContent>
-      {isTeacher && !isCompleted && (
-         <CardFooter>
+       <CardFooter className="flex flex-col items-stretch">
+        {isTeacher && !isCompleted && (
             <Button
                 onClick={handleCompleteSession}
-                className="w-full mt-4 bg-green-600 hover:bg-green-700 text-white"
+                className="w-full bg-green-600 hover:bg-green-700 text-white"
             >
                 <CheckCircle className="mr-2 h-4 w-4" />
                 Mark as Completed
             </Button>
-         </CardFooter>
-      )}
+        )}
+        {isCompleted && isLearner && !session.isRated && (
+             <Button
+                onClick={() => onRate(session)}
+                className="w-full bg-amber-500 hover:bg-amber-600 text-white"
+            >
+                <Star className="mr-2 h-4 w-4" />
+                Rate Experience
+            </Button>
+        )}
+        {isCompleted && isLearner && session.isRated && (
+             <Badge variant="secondary" className="self-center px-3 py-1 text-sm">
+                You rated ★ {session.review?.rating}
+            </Badge>
+        )}
+      </CardFooter>
     </Card>
   );
 }
@@ -146,10 +166,12 @@ function SessionList({
   sessions,
   status,
   currentUserId,
+  onRate,
 }: {
   sessions: Session[];
   status: string;
   currentUserId: string;
+  onRate: (session: Session) => void;
 }) {
   if (sessions.length === 0) {
     return (
@@ -164,7 +186,7 @@ function SessionList({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {sessions.map((session) => (
-        <SessionCard key={session.id} session={session} currentUserId={currentUserId} />
+        <SessionCard key={session.id} session={session} currentUserId={currentUserId} onRate={onRate} />
       ))}
     </div>
   );
@@ -174,12 +196,15 @@ function SessionList({
 export default function MySessionsPage() {
   const { user } = useUser();
   const firestore = useFirestore();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('upcoming');
   const [categorizedSessions, setCategorizedSessions] = useState<CategorizedSessions>({
     ongoing: [],
     upcoming: [],
     completed: [],
   });
+
+  const [sessionToRate, setSessionToRate] = useState<Session | null>(null);
 
   const sessionsQuery = useMemoFirebase(
     () =>
@@ -194,6 +219,54 @@ export default function MySessionsPage() {
   );
 
   const { data: sessions, isLoading } = useCollection<Session>(sessionsQuery);
+
+  const handleRateSession = async (ratingValue: number) => {
+    if (!firestore || !sessionToRate) return;
+
+    const teacherRef = doc(firestore, 'users', sessionToRate.teacherId);
+    const sessionRef = doc(firestore, 'sessions', sessionToRate.id);
+
+    try {
+        await runTransaction(firestore, async (transaction) => {
+            const teacherDoc = await transaction.get(teacherRef);
+            if (!teacherDoc.exists()) {
+                throw "Teacher document not found!";
+            }
+
+            const teacherData = teacherDoc.data() as User;
+            const currentRating = teacherData.rating ?? 0;
+            const ratingCount = teacherData.ratingCount ?? 0;
+
+            const newRatingCount = ratingCount + 1;
+            const newAverageRating = ((currentRating * ratingCount) + ratingValue) / newRatingCount;
+            
+            transaction.update(teacherRef, {
+                rating: newAverageRating,
+                ratingCount: newRatingCount
+            });
+
+            transaction.update(sessionRef, {
+                isRated: true,
+                review: { rating: ratingValue }
+            });
+        });
+
+        toast({
+            title: "Rating Submitted!",
+            description: "Thank you for your feedback.",
+        });
+    } catch (error) {
+        console.error("Error submitting rating:", error);
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Could not submit your rating. Please try again.",
+        });
+    } finally {
+        setSessionToRate(null);
+    }
+  };
+
 
   useEffect(() => {
     if (!sessions) return;
@@ -264,6 +337,7 @@ export default function MySessionsPage() {
   }
 
   return (
+    <>
     <div className="p-8">
       <h1 className="text-3xl font-bold mb-6">My Sessions</h1>
       <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -273,15 +347,26 @@ export default function MySessionsPage() {
           <TabsTrigger value="completed">Completed ({categorizedSessions.completed.length})</TabsTrigger>
         </TabsList>
         <TabsContent value="upcoming" className="mt-6">
-          <SessionList sessions={categorizedSessions.upcoming} status="upcoming" currentUserId={user.uid} />
+          <SessionList sessions={categorizedSessions.upcoming} status="upcoming" currentUserId={user.uid} onRate={setSessionToRate} />
         </TabsContent>
         <TabsContent value="ongoing" className="mt-6">
-          <SessionList sessions={categorizedSessions.ongoing} status="ongoing" currentUserId={user.uid} />
+          <SessionList sessions={categorizedSessions.ongoing} status="ongoing" currentUserId={user.uid} onRate={setSessionToRate} />
         </TabsContent>
         <TabsContent value="completed" className="mt-6">
-          <SessionList sessions={categorizedSessions.completed} status="completed" currentUserId={user.uid} />
+          <SessionList sessions={categorizedSessions.completed} status="completed" currentUserId={user.uid} onRate={setSessionToRate} />
         </TabsContent>
       </Tabs>
     </div>
+     {sessionToRate && (
+        <RatingDialog
+          open={!!sessionToRate}
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setSessionToRate(null);
+          }}
+          onSubmit={handleRateSession}
+          peerName={sessionToRate.teacherName}
+        />
+      )}
+    </>
   );
 }

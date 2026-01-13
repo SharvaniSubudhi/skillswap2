@@ -137,6 +137,17 @@
         "createdAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "isRated": {
+            "type": "boolean",
+            "description": "Indicates if the learner has rated the teacher for this session."
+        },
+        "review": {
+            "type": "object",
+            "properties": {
+                "rating": { "type": "number" },
+                "comment": { "type": "string" }
+            }
         }
       },
       "required": [
