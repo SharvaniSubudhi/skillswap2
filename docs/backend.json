@@ -19,6 +19,10 @@
           "description": "The user's email address.",
           "format": "email"
         },
+        "bio": {
+          "type": "string",
+          "description": "A short biography of the user."
+        },
         "credits": {
           "type": "number",
           "description": "The user's available credits for skill sharing."
@@ -39,6 +43,18 @@
           "description": "An array of skills the user has been verified to possess.",
           "items": {
             "$ref": "#/backend/entities/VerifiedSkill"
+          }
+        },
+        "availability": {
+          "type": "array",
+          "description": "An array of available time slots for the user.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "date": { "type": "string", "format": "date-time" }
+            },
+            "required": ["id", "date"]
           }
         },
         "createdAt": {

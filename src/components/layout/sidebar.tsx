@@ -26,7 +26,7 @@ const navItems = [
   { href: '/dashboard/requested-sessions', label: 'Requested Sessions', icon: Inbox },
   { href: '/dashboard/wallet', label: 'Wallet', icon: Wallet },
   { href: '/dashboard/transactions', label: 'Transaction', icon: Receipt },
-  { href: '#', label: 'Profile', icon: User },
+  { href: '/dashboard/profile', label: 'Profile', icon: User },
 ];
 
 export function Sidebar() {

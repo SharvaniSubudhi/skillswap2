@@ -9,15 +9,22 @@ export interface VerifiedSkill {
   level: ProficiencyLevel;
   badge: Badge;
 }
+
+export interface AvailabilitySlot {
+  id: string;
+  date: string;
+}
 export interface User {
   id?: string;
   uid: string;
   displayName: string;
   email: string;
+  bio?: string;
   credits: number;
   personalMeetLink: string;
   skillsToLearn: string[];
   verifiedSkills: VerifiedSkill[];
+  availability?: AvailabilitySlot[];
   createdAt: Date | Timestamp;
   avatarUrl: string;
 }
