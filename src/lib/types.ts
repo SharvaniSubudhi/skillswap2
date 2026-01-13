@@ -44,6 +44,7 @@ export interface Transaction {
   type: 'credit' | 'debit';
   date: Timestamp;
   description: string;
+  peerName: string;
 }
 
 

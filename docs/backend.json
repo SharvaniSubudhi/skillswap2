@@ -154,9 +154,13 @@
         "description": {
           "type": "string",
           "description": "A brief description of the transaction (e.g., 'Completed session for React Basics')."
+        },
+        "peerName": {
+            "type": "string",
+            "description": "The name of the other user in the transaction."
         }
       },
-      "required": ["userId", "amount", "type", "date", "description"]
+      "required": ["userId", "amount", "type", "date", "description", "peerName"]
     }
   },
   "auth": {

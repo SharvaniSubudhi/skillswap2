@@ -25,7 +25,7 @@ const navItems = [
   { href: '/dashboard/my-sessions', label: 'My Sessions', icon: Calendar },
   { href: '/dashboard/requested-sessions', label: 'Requested Sessions', icon: Inbox },
   { href: '/dashboard/wallet', label: 'Wallet', icon: Wallet },
-  { href: '#', label: 'Transaction', icon: Receipt },
+  { href: '/dashboard/transactions', label: 'Transaction', icon: Receipt },
   { href: '#', label: 'Profile', icon: User },
 ];
 
