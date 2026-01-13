@@ -21,10 +21,6 @@ const StarRating = ({ rating = 0, count = 0 }: { rating?: number; count?: number
   const halfStar = rating % 1 !== 0;
   const emptyStars = 5 - fullStars - (halfStar ? 1 : 0);
 
-  if (count === 0) {
-    return <p className="text-sm text-muted-foreground">No ratings yet</p>;
-  }
-
   return (
     <div className="flex items-center gap-2">
       <div className="flex items-center">
@@ -37,7 +33,7 @@ const StarRating = ({ rating = 0, count = 0 }: { rating?: number; count?: number
         ))}
       </div>
       <span className="text-sm text-muted-foreground">
-        {rating.toFixed(1)} ({count} reviews)
+        {rating > 0 ? rating.toFixed(1) : '0.0'} ({count} reviews)
       </span>
     </div>
   );
