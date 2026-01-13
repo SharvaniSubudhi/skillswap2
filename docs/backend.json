@@ -126,6 +126,37 @@
         "meetingLink",
         "createdAt"
       ]
+    },
+    "Transaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Transaction",
+      "type": "object",
+      "description": "Represents a credit transaction for a user.",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user this transaction belongs to."
+        },
+        "amount": {
+          "type": "number",
+          "description": "The number of credits for this transaction."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["credit", "debit"],
+          "description": "The type of transaction (credit for earning, debit for spending)."
+        },
+        "date": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The timestamp of the transaction."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the transaction (e.g., 'Completed session for React Basics')."
+        }
+      },
+      "required": ["userId", "amount", "type", "date", "description"]
     }
   },
   "auth": {
@@ -160,6 +191,16 @@
             "$ref": "#/backend/entities/Session"
           },
           "description": "Stores skill sharing session data. Access is restricted to participants."
+        }
+      },
+       {
+        "path": "/transactions/{transactionId}",
+        "definition": {
+          "entityName": "Transaction",
+          "schema": {
+            "$ref": "#/backend/entities/Transaction"
+          },
+          "description": "Stores user credit transaction history. Access is restricted to the user."
         }
       }
     ],

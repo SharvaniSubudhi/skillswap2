@@ -37,6 +37,16 @@ export interface Session {
     createdAt: Timestamp;
 }
 
+export interface Transaction {
+  id: string;
+  userId: string;
+  amount: number;
+  type: 'credit' | 'debit';
+  date: Timestamp;
+  description: string;
+}
+
+
 // Types for Skill Test Generation
 export const SkillTestInputSchema = z.object({
   skill: z.string().describe('The technical skill to be tested (e.g., "Java", "React").'),
