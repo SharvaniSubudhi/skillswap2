@@ -6,7 +6,7 @@ import { doc, collection, query, where } from 'firebase/firestore';
 import { useMemo } from 'react';
 import type { User, Transaction } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
+import { ArrowUpCircle, ArrowDownCircle, Coins } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 function StatCard({ title, value, icon, colorClass }: { title: string; value: number; icon: React.ElementType; colorClass: string }) {
@@ -104,8 +104,9 @@ export default function WalletPage() {
         <div className="p-8">
             <h1 className="text-3xl font-bold mb-6">My Wallet</h1>
             <div className="space-y-6">
-                <Card className="shadow-lg transition-shadow duration-300 hover:shadow-xl border-primary/20">
+                <Card className="shadow-lg transition-shadow duration-300 hover:shadow-xl border-primary/20 relative overflow-hidden">
                     <CardContent className="p-6">
+                        <Coins className="absolute -top-4 -right-4 h-28 w-28 text-yellow-400 opacity-20" />
                          <p className="text-sm text-muted-foreground mb-1">Available Balance</p>
                         <div className="text-6xl font-bold text-primary">{userData?.credits ?? 0}</div>
                         <p className="text-xs text-muted-foreground mt-1">
@@ -132,3 +133,4 @@ export default function WalletPage() {
         </div>
     );
 }
+
