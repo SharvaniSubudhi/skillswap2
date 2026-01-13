@@ -128,7 +128,7 @@ service cloud.firestore {
      */
     match /sessions/{sessionId} {
       allow read: if isSessionParticipant();
-      allow list: if isSignedIn() && request.query.where.get('participantIds', [''])[2] == request.auth.uid;
+      allow list: if isSignedIn() && request.auth.uid == request.query.filters.participantIds.value;
       // Write rules can be added here later (e.g., for creating or updating sessions)
     }
   }
