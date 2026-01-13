@@ -31,22 +31,9 @@ export function initiateEmailSignIn(
   // CRITICAL: Call signInWithEmailAndPassword directly. Do NOT use 'await signInWithEmailAndPassword(...)'.
   signInWithEmailAndPassword(authInstance, email, password)
     .catch(error => {
+        console.log("LOGIN ERROR:", error.code, error.message);
         // Handle specific auth errors here
-        let message = 'An unexpected error occurred.';
-        switch (error.code) {
-            case 'auth/invalid-credential':
-                message = 'Invalid credentials. Please check your email and password.';
-                break;
-            case 'auth/user-not-found':
-                message = 'No account found with this email address.';
-                break;
-            case 'auth/wrong-password':
-                message = 'Incorrect password. Please try again.';
-                break;
-            default:
-                message = error.message;
-                break;
-        }
+        let message = error.message || 'An unexpected error occurred.';
         onError(message);
     });
   // Code continues immediately. Auth state change is handled by onAuthStateChanged listener.
