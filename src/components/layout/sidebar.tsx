@@ -23,7 +23,7 @@ import Image from 'next/image';
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/dashboard/my-sessions', label: 'My Sessions', icon: Calendar },
-  { href: '#', label: 'Requested Sessions', icon: Inbox },
+  { href: '/dashboard/requested-sessions', label: 'Requested Sessions', icon: Inbox },
   { href: '#', label: 'Wallet', icon: Wallet },
   { href: '#', label: 'Transaction', icon: Receipt },
   { href: '#', label: 'Profile', icon: User },
