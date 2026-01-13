@@ -59,6 +59,14 @@
             "required": ["id", "date", "startTime", "endTime"]
           }
         },
+        "rating": {
+          "type": "number",
+          "description": "The user's average rating from 0 to 5."
+        },
+        "ratingCount": {
+            "type": "number",
+            "description": "The total number of ratings the user has received."
+        },
         "createdAt": {
           "type": "string",
           "description": "Timestamp indicating when the user account was created.",

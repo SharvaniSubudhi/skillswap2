@@ -27,6 +27,8 @@ export interface User {
   skillsToLearn: string[];
   verifiedSkills: VerifiedSkill[];
   availability?: AvailabilitySlot[];
+  rating?: number;
+  ratingCount?: number;
   createdAt: Date | Timestamp;
   avatarUrl: string;
 }

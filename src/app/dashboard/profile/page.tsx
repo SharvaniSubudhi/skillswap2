@@ -11,10 +11,38 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Star, StarHalf } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format, parse } from 'date-fns';
 import Image from 'next/image';
+
+const StarRating = ({ rating = 0, count = 0 }: { rating?: number; count?: number }) => {
+  const fullStars = Math.floor(rating);
+  const halfStar = rating % 1 !== 0;
+  const emptyStars = 5 - fullStars - (halfStar ? 1 : 0);
+
+  if (count === 0) {
+    return <p className="text-sm text-muted-foreground">No ratings yet</p>;
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className="flex items-center">
+        {[...Array(fullStars)].map((_, i) => (
+          <Star key={`full-${i}`} className="h-5 w-5 fill-yellow-400 text-yellow-400" />
+        ))}
+        {halfStar && <StarHalf className="h-5 w-5 fill-yellow-400 text-yellow-400" />}
+        {[...Array(emptyStars)].map((_, i) => (
+          <Star key={`empty-${i}`} className="h-5 w-5 text-gray-300" />
+        ))}
+      </div>
+      <span className="text-sm text-muted-foreground">
+        {rating.toFixed(1)} ({count} reviews)
+      </span>
+    </div>
+  );
+};
+
 
 export default function ProfilePage() {
   const { user } = useUser();
@@ -134,9 +162,10 @@ export default function ProfilePage() {
                 </AvatarImage>
                 <AvatarFallback className="text-3xl">{initials}</AvatarFallback>
               </Avatar>
-              <div>
+              <div className="space-y-1">
                 <CardTitle className="text-3xl">{userData.displayName}</CardTitle>
                 <CardDescription className="text-md">{userData.email}</CardDescription>
+                <StarRating rating={userData.rating} count={userData.ratingCount} />
               </div>
             </CardHeader>
           </Card>
