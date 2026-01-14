@@ -52,7 +52,13 @@ const skillTestFlow = ai.defineFlow(
     outputSchema: SkillTestOutputSchema,
   },
   async (input) => {
-    const {output} = await skillTestPrompt(input);
-    return output!;
+    try {
+      const {output} = await skillTestPrompt(input);
+      return output!;
+    } catch (error) {
+      console.error('AI skill test generation failed:', error);
+      // Re-throw a more generic error to be handled by the client.
+      throw new Error('Failed to generate skill test. The AI service may be temporarily unavailable.');
+    }
   }
 );

@@ -96,12 +96,12 @@ export function SkillVerificationDialog({
       });
       setQuizData(data);
       setView('quiz');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to generate skill test:', error);
       toast({
         variant: 'destructive',
-        title: 'Error',
-        description: 'Could not generate the test. Please try again.',
+        title: 'Error Generating Test',
+        description: error.message || 'Could not generate the test. Please try again later.',
       });
     } finally {
       setIsLoading(false);
