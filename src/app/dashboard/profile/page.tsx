@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { Trash2, Star, StarHalf } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { format, parse } from 'date-fns';
+import { format, parse, differenceInMinutes } from 'date-fns';
 import Image from 'next/image';
 
 const StarRating = ({ rating = 0, count = 0 }: { rating?: number; count?: number }) => {
@@ -77,9 +77,23 @@ export default function ProfilePage() {
         return;
     }
     
-    // Validate that end time is after start time
-    if (startTime >= endTime) {
-        toast({ variant: 'destructive', title: 'Error', description: 'End time must be after start time.' });
+    const startDateTime = new Date(`${date}T${startTime}`);
+    const endDateTime = new Date(`${date}T${endTime}`);
+    
+    if (endDateTime <= startDateTime) {
+        toast({ variant: 'destructive', title: 'Invalid Time', description: 'End time must be after start time.' });
+        return;
+    }
+
+    const duration = differenceInMinutes(endDateTime, startDateTime);
+
+    if (duration < 60) {
+        toast({ variant: 'destructive', title: 'Duration Too Short', description: 'Sessions must be at least 1 hour.' });
+        return;
+    }
+
+    if (duration > 180) {
+        toast({ variant: 'destructive', title: 'Duration Too Long', description: 'Sessions cannot exceed 3 hours.' });
         return;
     }
 
@@ -231,6 +245,7 @@ export default function ProfilePage() {
                         type="date"
                         value={date}
                         onChange={(e) => setDate(e.target.value)}
+                        min={new Date().toISOString().split("T")[0]}
                     />
                     <Input
                         type="time"

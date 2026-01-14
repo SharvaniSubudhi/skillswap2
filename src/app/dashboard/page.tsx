@@ -66,7 +66,23 @@ function Dashboard() {
 
   useEffect(() => {
     async function fetchMatches() {
-      if (!userData || otherUsers.length === 0) return;
+      if (!userData || otherUsersLoading) return;
+  
+      // If user has no skills to learn, just show all other users as a fallback.
+      if (!userData.skillsToLearn || userData.skillsToLearn.length === 0) {
+        setIsFallback(true);
+        const allOtherUsersAsMatches = otherUsers.map(u => ({ user: u, matchingSkills: [] }));
+        setMatchedUsers(allOtherUsersAsMatches);
+        setSuggestionsLoading(false);
+        return;
+      }
+      
+      // If there are no other users, don't attempt to fetch matches.
+      if (otherUsers.length === 0) {
+        setMatchedUsers([]);
+        setSuggestionsLoading(false);
+        return;
+      }
 
       setSuggestionsLoading(true);
       setIsFallback(false);
@@ -99,15 +115,8 @@ function Dashboard() {
       }
     }
 
-    if (userData && !otherUsersLoading) {
-        if (otherUsers.length > 0) {
-            fetchMatches();
-        } else {
-            // No other users to suggest
-            setSuggestionsLoading(false);
-            setMatchedUsers([]);
-        }
-    }
+    fetchMatches();
+
   }, [userData, otherUsers, otherUsersLoading]);
 
   const handleBookMentor = (mentor: User) => {
@@ -165,8 +174,18 @@ function Dashboard() {
     );
   }
 
-  const suggestionTitle = isFallback ? "Explore Community Mentors" : "Recommended Mentors";
-  const suggestionDescription = isFallback ? "No specific skill matches found. Browsing all available mentors." : "AI-powered suggestions to help you find the right peer.";
+  const hasSkillsToLearn = userData.skillsToLearn && userData.skillsToLearn.length > 0;
+  let suggestionTitle = 'Recommended for You';
+  let suggestionDescription = "AI-powered suggestions to help you find the right peer.";
+
+  if (!hasSkillsToLearn) {
+    suggestionTitle = 'Explore Community Mentors';
+    suggestionDescription = 'Add skills to your profile to get personalized recommendations!';
+  } else if (isFallback) {
+    suggestionTitle = 'Explore Community Mentors';
+    suggestionDescription = 'No specific skill matches found right now. Browsing all available mentors.';
+  }
+
 
   return (
     <>
@@ -181,7 +200,7 @@ function Dashboard() {
             isLoading={suggestionsLoading || otherUsersLoading}
             title={suggestionTitle}
             description={suggestionDescription}
-            isFallback={isFallback}
+            isFallback={isFallback || !hasSkillsToLearn}
             onBookMentor={handleBookMentor}
         />
     </div>
