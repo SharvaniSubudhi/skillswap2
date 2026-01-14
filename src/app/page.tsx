@@ -27,7 +27,7 @@ export default function LandingPage() {
       </header>
       <main className="flex-1">
         <section className="w-full py-20 md:py-32 lg:py-40">
-          <div className="container grid gap-10 px-4 md:grid-cols-2 md:px-6 items-center">
+          <div className="container grid gap-8 px-4 md:grid-cols-2 md:px-6 items-center">
             <div className="flex flex-col items-start space-y-6 text-left">
               <div className="space-y-4">
                 <h1 className="text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl lg:text-7xl/none">
@@ -43,13 +43,13 @@ export default function LandingPage() {
                 </Button>
               </div>
             </div>
-            <div className="h-[300px] md:h-[400px]">
+            <div>
                  <Image
                     src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=80"
-                    alt="People collaborating"
+                    alt="Two women collaborating on a laptop"
                     width={800}
-                    height={400}
-                    className="h-full w-full rounded-2xl object-cover shadow-xl"
+                    height={500}
+                    className="h-auto w-full rounded-xl object-cover shadow-md"
                     data-ai-hint="people collaborating"
                 />
             </div>
