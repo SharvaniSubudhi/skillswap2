@@ -31,6 +31,7 @@ function Dashboard() {
   const [suggestionsLoading, setSuggestionsLoading] = useState(true);
   const [otherUsers, setOtherUsers] = useState<User[]>([]);
   const [otherUsersLoading, setOtherUsersLoading] = useState(true);
+  const [isFallback, setIsFallback] = useState(false);
 
 
   useEffect(() => {
@@ -46,7 +47,7 @@ function Dashboard() {
           users.push({ id: doc.id, ...doc.data() } as User);
         });
         setOtherUsers(users);
-      } catch (error) {
+      } catch (error) => {
         console.error('Error fetching other users:', error);
       } finally {
         setOtherUsersLoading(false);
@@ -60,6 +61,7 @@ function Dashboard() {
       if (!userData || otherUsers.length === 0) return;
 
       setSuggestionsLoading(true);
+      setIsFallback(false);
       try {
         // Serialize the user objects before passing them to the server action
         const serializedCurrentUser = serializeUser(userData);
@@ -70,20 +72,33 @@ function Dashboard() {
           otherUsers: serializedOtherUsers,
         });
 
-        if (result && result.suggestedMatches) {
+        if (result && result.suggestedMatches && result.suggestedMatches.length > 0) {
           setMatchedUsers(result.suggestedMatches);
+        } else {
+          // DEMO SAVER FALLBACK
+          setIsFallback(true);
+          const allOtherUsersAsMatches = otherUsers.map(u => ({ user: u, matchingSkills: [] }));
+          setMatchedUsers(allOtherUsersAsMatches);
         }
       } catch (e) {
         console.error(`AI skill matching failed:`, e);
+        // Fallback on API error as well
+        setIsFallback(true);
+        const allOtherUsersAsMatches = otherUsers.map(u => ({ user: u, matchingSkills: [] }));
+        setMatchedUsers(allOtherUsersAsMatches);
       } finally {
         setSuggestionsLoading(false);
       }
     }
 
-    if (userData && otherUsers.length > 0) {
-      fetchMatches();
-    } else if (!otherUsersLoading) {
-      setSuggestionsLoading(false);
+    if (userData && !otherUsersLoading) {
+        if (otherUsers.length > 0) {
+            fetchMatches();
+        } else {
+            // No other users to suggest
+            setSuggestionsLoading(false);
+            setMatchedUsers([]);
+        }
     }
   }, [userData, otherUsers, otherUsersLoading]);
 
@@ -97,6 +112,9 @@ function Dashboard() {
     );
   }
 
+  const suggestionTitle = isFallback ? "All Community Mentors" : "Peer Suggestions";
+  const suggestionDescription = isFallback ? "No specific matches found. Browse all available mentors." : "AI-powered suggestions to help you find the right peer.";
+
   return (
     <div className="p-8 space-y-6">
         <SkillsCard
@@ -107,6 +125,9 @@ function Dashboard() {
         <PeerSuggestions
             matchedUsers={matchedUsers}
             isLoading={suggestionsLoading || otherUsersLoading}
+            title={suggestionTitle}
+            description={suggestionDescription}
+            isFallback={isFallback}
         />
     </div>
   );

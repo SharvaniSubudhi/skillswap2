@@ -4,23 +4,28 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Sparkles, MessageSquare } from 'lucide-react';
+import { Sparkles, MessageSquare, Users } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface PeerSuggestionsProps {
   matchedUsers: { user: User, matchingSkills: string[] }[];
   isLoading: boolean;
+  title: string;
+  description: string;
+  isFallback: boolean;
 }
 
-export function PeerSuggestions({ matchedUsers, isLoading }: PeerSuggestionsProps) {
+export function PeerSuggestions({ matchedUsers, isLoading, title, description, isFallback }: PeerSuggestionsProps) {
+  const Icon = isFallback ? Users : Sparkles;
+
   return (
     <Card className="shadow-lg transition-shadow duration-300 hover:shadow-xl">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Sparkles className="h-6 w-6 text-accent" />
-          Peer Suggestions
+          <Icon className={`h-6 w-6 ${isFallback ? 'text-primary' : 'text-accent'}`} />
+          {title}
         </CardTitle>
-        <CardDescription>AI-powered suggestions to help you find the right peer.</CardDescription>
+        <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
         {isLoading ? (
@@ -59,10 +64,18 @@ export function PeerSuggestions({ matchedUsers, isLoading }: PeerSuggestionsProp
                     </Avatar>
                     <div>
                       <p className="font-semibold">{user.displayName}</p>
-                      <div className="text-sm text-muted-foreground flex flex-wrap items-center gap-1 mt-1">
-                        <span>Can teach:</span>
-                        {matchingSkills.map(skill => <Badge key={skill} variant="outline" className="font-medium">{skill}</Badge>)}
-                      </div>
+                      {!isFallback && matchingSkills.length > 0 && (
+                        <div className="text-sm text-muted-foreground flex flex-wrap items-center gap-1 mt-1">
+                            <span>Can teach:</span>
+                            {matchingSkills.map(skill => <Badge key={skill} variant="outline" className="font-medium">{skill}</Badge>)}
+                        </div>
+                      )}
+                      {isFallback && user.verifiedSkills.length > 0 && (
+                         <div className="text-sm text-muted-foreground flex flex-wrap items-center gap-1 mt-1">
+                            <span>Has skills in:</span>
+                            {user.verifiedSkills.slice(0, 3).map(skill => <Badge key={skill.skill} variant="secondary" className="font-normal">{skill.skill}</Badge>)}
+                         </div>
+                      )}
                     </div>
                   </div>
                   <Button variant="ghost" size="icon" asChild>
@@ -76,9 +89,9 @@ export function PeerSuggestions({ matchedUsers, isLoading }: PeerSuggestionsProp
           </ul>
         ) : (
           <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 text-center">
-            <Sparkles className="mb-4 h-12 w-12 text-muted-foreground/50" />
-            <p className="font-semibold">No skill matches found right now</p>
-            <p className="mt-1 text-sm text-muted-foreground">We're constantly looking for new peers. Try adding more skills you want to learn!</p>
+            <Users className="mb-4 h-12 w-12 text-muted-foreground/50" />
+            <p className="font-semibold">No other users in the community yet.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Check back later as more users join!</p>
           </div>
         )}
       </CardContent>
