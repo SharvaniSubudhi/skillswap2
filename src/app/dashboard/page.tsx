@@ -5,13 +5,11 @@ import { PeerSuggestions } from '@/components/dashboard/peer-suggestions';
 import { doc, collection, query, where, getDocs } from 'firebase/firestore';
 import { useFirestore, useMemoFirebase } from '@/firebase';
 import type { User } from '@/lib/types';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { suggestSkillMatches } from '@/ai/flows/skill-matching-suggestions';
 
 function Dashboard() {
-  const { user, isUserLoading } = useUser();
-  const router = useRouter();
+  const { user, isUserLoading: isUserHookLoading } = useUser();
   const firestore = useFirestore();
 
   const userDocRef = useMemoFirebase(
@@ -25,11 +23,6 @@ function Dashboard() {
   const [otherUsers, setOtherUsers] = useState<User[]>([]);
   const [otherUsersLoading, setOtherUsersLoading] = useState(true);
 
-  useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/login');
-    }
-  }, [user, isUserLoading, router]);
 
   useEffect(() => {
     async function fetchOtherUsers() {
@@ -81,7 +74,7 @@ function Dashboard() {
     }
   }, [userData, otherUsers, otherUsersLoading]);
 
-  const isLoading = isUserLoading || isUserDocLoading;
+  const isLoading = isUserHookLoading || isUserDocLoading;
 
   if (isLoading || !userData) {
     return (
@@ -107,22 +100,7 @@ function Dashboard() {
 }
 
 export default function ProtectedDashboard() {
-  const { user, isUserLoading } = useUser();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/login');
-    }
-  }, [user, isUserLoading, router]);
-
-  if (isUserLoading || !user) {
-    return (
-      <div className="flex min-h-screen w-full flex-col items-center justify-center">
-        <p>Loading...</p>
-      </div>
-    );
-  }
-
+  // The DashboardLayout already handles auth protection.
+  // No need for another check here.
   return <Dashboard />;
 }
