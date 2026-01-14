@@ -20,7 +20,7 @@ const PromptUserSchema = z.object({
   avatarUrl: z.string().url(),
   verifiedSkills: z.array(z.object({
     skill: z.string(),
-    level: z.string(), // Keep it simple for the prompt
+    level: z.string(),
     badge: z.string(),
   })),
 });
@@ -84,8 +84,9 @@ Analyze the list of potential peers. For each peer, determine if any of their 'V
 
 A good match is defined as an overlapping or closely related skill. Your matching should be flexible and intelligent:
 - It must be **case-insensitive** (e.g., 'Java' should match 'java').
-- It must handle **partial matches** (e.g., a user wanting 'Java' should match a peer offering 'Core Java').
+- It must handle **partial matches** and abbreviations (e.g., a user wanting 'JS' should match a peer offering 'JavaScript').
 - It should recognize **related concepts** (e.g., 'React Native' is a valid match for 'React').
+- It must **ignore proficiency levels or badges** in parentheses when matching skills (e.g., 'Java (Basic)' should match 'Java (Advanced)'). The core skill is what matters.
 
 Your response must be a JSON object containing a 'suggestedMatches' array. Each object in the array should represent a matched user and include:
 1.  'user': The full user object of the matched peer (you are provided the full user object, so return it as is).
@@ -125,7 +126,8 @@ const skillMatchingFlow = ai.defineFlow(
         },
         otherUsers: potentialPeers.map(u => ({
             ...u,
-            verifiedSkills: u.verifiedSkills.map(s => s.skill).join(', '),
+            // Create a more descriptive string for the AI to parse
+            verifiedSkills: u.verifiedSkills.map(s => `${s.skill} (${s.level}, ${s.badge})`).join(', '),
         }))
     }
 
