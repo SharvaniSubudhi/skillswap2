@@ -31,7 +31,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { Button } from '../ui/button';
+import { buttonVariants } from '../ui/button';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -132,7 +132,7 @@ export function Sidebar() {
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={onConfirmLogout} className={cn(Button({ variant: 'destructive' }))}>
+                <AlertDialogAction onClick={onConfirmLogout} className={cn(buttonVariants({ variant: 'destructive' }))}>
                   Logout
                 </AlertDialogAction>
               </AlertDialogFooter>
