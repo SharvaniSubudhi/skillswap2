@@ -131,18 +131,24 @@ const skillMatchingFlow = ai.defineFlow(
         }))
     }
 
-    const {output} = await skillMatchingPrompt(promptInput);
+    try {
+        const {output} = await skillMatchingPrompt(promptInput);
 
-    // The model will return the full user object we provided it.
-    // We just need to ensure the types are correct on the way out.
-    if (output && output.suggestedMatches) {
-        const validatedMatches = output.suggestedMatches.map(match => ({
-            ...match,
-            // Find the original full user object to return in the final output
-            user: input.otherUsers.find(u => u.uid === (match.user as any).uid) as User
-        })).filter(match => match.user); // Filter out any potential mismatches
+        // The model will return the full user object we provided it.
+        // We just need to ensure the types are correct on the way out.
+        if (output && output.suggestedMatches) {
+            const validatedMatches = output.suggestedMatches.map(match => ({
+                ...match,
+                // Find the original full user object to return in the final output
+                user: input.otherUsers.find(u => u.uid === (match.user as any).uid) as User
+            })).filter(match => match.user); // Filter out any potential mismatches
 
-        return { suggestedMatches: validatedMatches };
+            return { suggestedMatches: validatedMatches };
+        }
+    } catch (error) {
+        console.error("AI skill matching failed:", error);
+        // Fallback to returning an empty array of matches if the AI call fails
+        return { suggestedMatches: [] };
     }
     
     return { suggestedMatches: [] };
