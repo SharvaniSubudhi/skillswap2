@@ -58,23 +58,29 @@ export async function suggestSkillMatches(
 const skillMatchingPrompt = ai.definePrompt({
   name: 'skillMatchingPrompt',
   input: {schema: z.object({
-      currentUser: PromptCurrentUserSchema,
-      otherUsers: z.array(PromptUserSchema)
+      currentUser: PromptCurrentUserSchema.extend({
+        // For the prompt, we'll pass skills as a simple string
+        skillsToLearn: z.string(), 
+      }),
+      // For the prompt, we'll pass skills as a simple string
+      otherUsers: z.array(PromptUserSchema.extend({
+        verifiedSkills: z.string(),
+      }))
   })},
   output: {schema: SkillMatchingOutputSchema},
   prompt: `You are an AI skill matching agent. Your goal is to find the best peer-to-peer skill sharing matches.
 
 Current User:
-- Wants to learn: {{{JSON.stringify currentUser.skillsToLearn}}}
+- Wants to learn: {{{currentUser.skillsToLearn}}}
 
 Potential Peers:
 {{#each otherUsers}}
 - User ID: {{this.uid}}
-- Verified Skills: {{{JSON.stringify this.verifiedSkills}}}
+- Verified Skills: {{{this.verifiedSkills}}}
 ---
 {{/each}}
 
-Analyze the list of potential peers. For each peer, determine if any of their 'Verified Skills' (just the 'skill' name) are a good match for the 'Current User''s 'skillsToLearn'.
+Analyze the list of potential peers. For each peer, determine if any of their 'Verified Skills' are a good match for the 'Current User''s 'skillsToLearn'.
 
 A good match means there is at least one overlapping skill.
 
@@ -106,16 +112,17 @@ const skillMatchingFlow = ai.defineFlow(
       return { suggestedMatches: [] };
     }
 
-    // The prompt only needs a subset of the data, so we map it.
+    // The prompt needs a different shape than our main types.
+    // Convert arrays to comma-separated strings for the prompt.
     const promptInput = {
         currentUser: {
             ...input.currentUser,
-            // Map verifiedSkills to the simpler schema for the prompt
-            verifiedSkills: input.currentUser.verifiedSkills.map(s => ({ skill: s.skill, level: s.level, badge: s.badge }))
+            verifiedSkills: input.currentUser.verifiedSkills,
+            skillsToLearn: input.currentUser.skillsToLearn.join(', '),
         },
         otherUsers: potentialPeers.map(u => ({
             ...u,
-            verifiedSkills: u.verifiedSkills.map(s => ({ skill: s.skill, level: s.level, badge: s.badge }))
+            verifiedSkills: u.verifiedSkills.map(s => s.skill).join(', '),
         }))
     }
 
@@ -126,6 +133,7 @@ const skillMatchingFlow = ai.defineFlow(
     if (output && output.suggestedMatches) {
         const validatedMatches = output.suggestedMatches.map(match => ({
             ...match,
+            // Find the original full user object to return in the final output
             user: input.otherUsers.find(u => u.uid === (match.user as any).uid) as User
         })).filter(match => match.user); // Filter out any potential mismatches
 
