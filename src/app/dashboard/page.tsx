@@ -2,11 +2,20 @@
 import { useUser, useDoc } from '@/firebase';
 import { SkillsCard } from '@/components/dashboard/skills-card';
 import { PeerSuggestions } from '@/components/dashboard/peer-suggestions';
-import { doc, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, collection, query, where, getDocs, Timestamp } from 'firebase/firestore';
 import { useFirestore, useMemoFirebase } from '@/firebase';
 import type { User } from '@/lib/types';
 import { useState, useEffect } from 'react';
 import { suggestSkillMatches } from '@/ai/flows/skill-matching-suggestions';
+
+// Helper function to serialize user data, converting Timestamps to strings
+const serializeUser = (user: User): User => {
+  return {
+    ...user,
+    createdAt: user.createdAt instanceof Timestamp ? user.createdAt.toDate().toISOString() : (user.createdAt as any),
+  };
+};
+
 
 function Dashboard() {
   const { user, isUserLoading: isUserHookLoading } = useUser();
@@ -52,9 +61,13 @@ function Dashboard() {
 
       setSuggestionsLoading(true);
       try {
+        // Serialize the user objects before passing them to the server action
+        const serializedCurrentUser = serializeUser(userData);
+        const serializedOtherUsers = otherUsers.map(serializeUser);
+
         const result = await suggestSkillMatches({
-          currentUser: userData,
-          otherUsers: otherUsers,
+          currentUser: serializedCurrentUser,
+          otherUsers: serializedOtherUsers,
         });
 
         if (result && result.suggestedMatches) {

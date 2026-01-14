@@ -29,7 +29,7 @@ export interface User {
   availability?: AvailabilitySlot[];
   rating?: number;
   ratingCount?: number;
-  createdAt: Date | Timestamp;
+  createdAt: Date | Timestamp | string;
   avatarUrl: string;
 }
 
