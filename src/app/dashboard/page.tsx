@@ -47,7 +47,7 @@ function Dashboard() {
           users.push({ id: doc.id, ...doc.data() } as User);
         });
         setOtherUsers(users);
-      } catch (error) => {
+      } catch (error) {
         console.error('Error fetching other users:', error);
       } finally {
         setOtherUsersLoading(false);
