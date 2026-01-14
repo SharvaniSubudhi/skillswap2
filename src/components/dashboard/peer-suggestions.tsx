@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Sparkles, MessageSquare, Users } from 'lucide-react';
+import { Sparkles, Users, CalendarPlus } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface PeerSuggestionsProps {
@@ -13,9 +13,10 @@ interface PeerSuggestionsProps {
   title: string;
   description: string;
   isFallback: boolean;
+  onBookMentor: (mentor: User) => void;
 }
 
-export function PeerSuggestions({ matchedUsers, isLoading, title, description, isFallback }: PeerSuggestionsProps) {
+export function PeerSuggestions({ matchedUsers, isLoading, title, description, isFallback, onBookMentor }: PeerSuggestionsProps) {
   const Icon = isFallback ? Users : Sparkles;
 
   return (
@@ -39,7 +40,7 @@ export function PeerSuggestions({ matchedUsers, isLoading, title, description, i
                                 <Skeleton className="h-4 w-[250px]" />
                             </div>
                         </div>
-                        <Skeleton className="h-8 w-8" />
+                         <Skeleton className="h-10 w-24" />
                     </div>
                 ))}
             </div>
@@ -48,7 +49,7 @@ export function PeerSuggestions({ matchedUsers, isLoading, title, description, i
             {matchedUsers.map(({ user, matchingSkills }) => {
               const initials = user.displayName.split(' ').map((n) => n[0]).join('');
               return (
-                <li key={user.uid} className="flex items-center justify-between rounded-lg border bg-card p-4 transition-colors hover:bg-accent/10">
+                <li key={user.uid} className="flex items-center justify-between rounded-lg border bg-card p-4 transition-colors hover:bg-secondary/50">
                   <div className="flex items-center gap-4">
                     <Avatar className="h-12 w-12">
                       <AvatarImage asChild src={user.avatarUrl} alt={user.displayName}>
@@ -78,10 +79,9 @@ export function PeerSuggestions({ matchedUsers, isLoading, title, description, i
                       )}
                     </div>
                   </div>
-                  <Button variant="ghost" size="icon" asChild>
-                    <a href={`mailto:${user.email}`} aria-label={`Message ${user.displayName}`}>
-                      <MessageSquare className="h-5 w-5" />
-                    </a>
+                   <Button onClick={() => onBookMentor(user)}>
+                     <CalendarPlus className="mr-2 h-4 w-4" />
+                     Book Now
                   </Button>
                 </li>
               );

@@ -2,11 +2,14 @@
 import { useUser, useDoc } from '@/firebase';
 import { SkillsCard } from '@/components/dashboard/skills-card';
 import { PeerSuggestions } from '@/components/dashboard/peer-suggestions';
-import { doc, collection, query, where, getDocs, Timestamp } from 'firebase/firestore';
-import { useFirestore, useMemoFirebase } from '@/firebase';
-import type { User } from '@/lib/types';
+import { doc, collection, query, where, getDocs, Timestamp, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useFirestore, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
+import type { User, AvailabilitySlot } from '@/lib/types';
 import { useState, useEffect } from 'react';
 import { suggestSkillMatches } from '@/ai/flows/skill-matching-suggestions';
+import { BookingModal } from '@/components/dashboard/booking-modal';
+import { useToast } from '@/hooks/use-toast';
+
 
 // Helper function to serialize user data, converting Timestamps to strings
 const serializeUser = (user: User): User => {
@@ -18,12 +21,13 @@ const serializeUser = (user: User): User => {
 
 
 function Dashboard() {
-  const { user, isUserLoading: isUserHookLoading } = useUser();
+  const { user: currentUser, isUserLoading: isUserHookLoading } = useUser();
   const firestore = useFirestore();
+  const { toast } = useToast();
 
   const userDocRef = useMemoFirebase(
-    () => (user ? doc(firestore, 'users', user.uid) : null),
-    [user, firestore]
+    () => (currentUser ? doc(firestore, 'users', currentUser.uid) : null),
+    [currentUser, firestore]
   );
   const { data: userData, isLoading: isUserDocLoading } = useDoc<User>(userDocRef);
 
@@ -33,13 +37,17 @@ function Dashboard() {
   const [otherUsersLoading, setOtherUsersLoading] = useState(true);
   const [isFallback, setIsFallback] = useState(false);
 
+  // State for booking modal
+  const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
+  const [selectedMentor, setSelectedMentor] = useState<User | null>(null);
+
 
   useEffect(() => {
     async function fetchOtherUsers() {
-      if (!firestore || !user) return;
+      if (!firestore || !currentUser) return;
       setOtherUsersLoading(true);
       const usersRef = collection(firestore, 'users');
-      const q = query(usersRef, where('uid', '!=', user.uid));
+      const q = query(usersRef, where('uid', '!=', currentUser.uid));
       try {
         const querySnapshot = await getDocs(q);
         const users: User[] = [];
@@ -54,7 +62,7 @@ function Dashboard() {
       }
     }
     fetchOtherUsers();
-  }, [firestore, user]);
+  }, [firestore, currentUser]);
 
   useEffect(() => {
     async function fetchMatches() {
@@ -102,6 +110,51 @@ function Dashboard() {
     }
   }, [userData, otherUsers, otherUsersLoading]);
 
+  const handleBookMentor = (mentor: User) => {
+    setSelectedMentor(mentor);
+    setIsBookingModalOpen(true);
+  };
+
+  const handleBookSession = async (mentor: User, slot: AvailabilitySlot, skill: string) => {
+     if (!currentUser || !userData) {
+      toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in to book a session.' });
+      return;
+    }
+    if (userData.credits < 1) {
+        toast({ variant: 'destructive', title: 'Insufficient Credits', description: 'You do not have enough credits to book a session.' });
+        return;
+    }
+
+    const startTime = new Date(`${slot.date}T${slot.startTime}`);
+    const endTime = new Date(`${slot.date}T${slot.endTime}`);
+
+    const sessionData = {
+      participantIds: [currentUser.uid, mentor.uid],
+      status: 'pending' as const,
+      teacherId: mentor.uid,
+      teacherName: mentor.displayName,
+      learnerId: currentUser.uid,
+      learnerName: userData.displayName,
+      skill: skill,
+      startTime: Timestamp.fromDate(startTime),
+      endTime: Timestamp.fromDate(endTime),
+      meetingLink: mentor.personalMeetLink,
+      createdAt: serverTimestamp(),
+      isRated: false,
+    };
+
+    addDocumentNonBlocking(collection(firestore, 'sessions'), sessionData);
+    
+    toast({
+        title: 'Request Sent!',
+        description: `Your request to learn ${skill} from ${mentor.displayName} has been sent.`,
+    });
+
+    setIsBookingModalOpen(false);
+    setSelectedMentor(null);
+  };
+
+
   const isLoading = isUserHookLoading || isUserDocLoading;
 
   if (isLoading || !userData) {
@@ -112,10 +165,11 @@ function Dashboard() {
     );
   }
 
-  const suggestionTitle = isFallback ? "All Community Mentors" : "Peer Suggestions";
-  const suggestionDescription = isFallback ? "No specific matches found. Browse all available mentors." : "AI-powered suggestions to help you find the right peer.";
+  const suggestionTitle = isFallback ? "Explore Community Mentors" : "Recommended Mentors";
+  const suggestionDescription = isFallback ? "No specific skill matches found. Browsing all available mentors." : "AI-powered suggestions to help you find the right peer.";
 
   return (
+    <>
     <div className="p-8 space-y-6">
         <SkillsCard
             skillsToLearn={userData.skillsToLearn}
@@ -128,8 +182,19 @@ function Dashboard() {
             title={suggestionTitle}
             description={suggestionDescription}
             isFallback={isFallback}
+            onBookMentor={handleBookMentor}
         />
     </div>
+     {isBookingModalOpen && selectedMentor && userData && (
+        <BookingModal
+          isOpen={isBookingModalOpen}
+          onClose={() => setIsBookingModalOpen(false)}
+          mentor={selectedMentor}
+          currentUser={userData}
+          onBookSession={handleBookSession}
+        />
+      )}
+    </>
   );
 }
 
