@@ -82,11 +82,14 @@ Potential Peers:
 
 Analyze the list of potential peers. For each peer, determine if any of their 'Verified Skills' are a good match for the 'Current User''s 'skillsToLearn'.
 
-A good match means there is at least one overlapping skill.
+A good match is defined as an overlapping or closely related skill. Your matching should be flexible and intelligent:
+- It must be **case-insensitive** (e.g., 'Java' should match 'java').
+- It must handle **partial matches** (e.g., a user wanting 'Java' should match a peer offering 'Core Java').
+- It should recognize **related concepts** (e.g., 'React Native' is a valid match for 'React').
 
 Your response must be a JSON object containing a 'suggestedMatches' array. Each object in the array should represent a matched user and include:
 1.  'user': The full user object of the matched peer (you are provided the full user object, so return it as is).
-2.  'matchingSkills': An array of strings listing the specific skills that overlap between the current user's learning goals and the peer's verified skills.
+2.  'matchingSkills': An array of strings listing the specific skills from the peer's 'Verified Skills' that overlap or relate to the current user's learning goals.
 
 If no matches are found, return an empty 'suggestedMatches' array.
 `,
