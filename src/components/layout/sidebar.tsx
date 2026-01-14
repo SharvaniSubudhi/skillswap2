@@ -20,6 +20,18 @@ import type { User as UserType } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { signOut } from 'firebase/auth';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { Button } from '../ui/button';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -49,7 +61,7 @@ export function Sidebar() {
       .map((n) => n[0])
       .join('') || '';
 
-  const handleLogout = async () => {
+  const onConfirmLogout = async () => {
     try {
       await signOut(auth);
       router.push('/login');
@@ -105,9 +117,27 @@ export function Sidebar() {
             </Avatar>
             <span className="text-sm font-medium">{userData?.displayName}</span>
           </div>
-          <button onClick={handleLogout} className="text-slate-400 hover:text-white">
-            <LogOut className="h-5 w-5" />
-          </button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <button className="text-slate-400 hover:text-white">
+                    <LogOut className="h-5 w-5" />
+                </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure you want to log out?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  You will be returned to the login page.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={onConfirmLogout} className={cn(Button({ variant: 'destructive' }))}>
+                  Logout
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </div>
     </aside>
