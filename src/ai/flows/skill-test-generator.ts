@@ -44,6 +44,7 @@ Do not include any introductory text or explanations in your response. Provide o
 `,
 });
 
+const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
 
 const skillTestFlow = ai.defineFlow(
   {
@@ -52,7 +53,23 @@ const skillTestFlow = ai.defineFlow(
     outputSchema: SkillTestOutputSchema,
   },
   async (input) => {
-    const {output} = await skillTestPrompt(input);
-    return output!;
+    const MAX_ATTEMPTS = 6;
+    const RETRY_DELAY_MS = 10000;
+
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      try {
+        const {output} = await skillTestPrompt(input);
+        return output!;
+      } catch (error) {
+        if (attempt === MAX_ATTEMPTS) {
+          console.error(`AI skill test generation failed after ${attempt} attempts:`, error);
+          throw error;
+        }
+        console.log(`Attempt ${attempt} failed. Retrying in ${RETRY_DELAY_MS}ms...`);
+        await delay(RETRY_DELAY_MS);
+      }
+    }
+    // This part should be unreachable if the loop is correct, but TypeScript needs it.
+    throw new Error('Failed to generate skill test after all retries.');
   }
 );
