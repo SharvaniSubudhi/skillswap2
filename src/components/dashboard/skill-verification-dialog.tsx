@@ -101,7 +101,7 @@ export function SkillVerificationDialog({
       toast({
         variant: 'destructive',
         title: 'Error Generating Test',
-        description: error.message || 'Could not generate the test. The AI service may be busy. Please try again later.',
+        description: 'Could not generate the test. The AI service may be busy. Please try again later.',
       });
     } finally {
       setIsLoading(false);
