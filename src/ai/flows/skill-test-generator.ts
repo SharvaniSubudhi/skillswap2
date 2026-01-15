@@ -14,6 +14,7 @@ import {
   type SkillTestInput,
   SkillTestOutputSchema,
   type SkillTestOutput,
+  ProficiencyLevel,
 } from '@/lib/types';
 
 
@@ -59,17 +60,20 @@ const skillTestFlow = ai.defineFlow(
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       try {
         const {output} = await skillTestPrompt(input);
+        // If the call succeeds, return the output immediately.
         return output!;
       } catch (error) {
         if (attempt === MAX_ATTEMPTS) {
-          console.error(`AI skill test generation failed after ${attempt} attempts:`, error);
+          console.error(`AI skill test generation failed after ${MAX_ATTEMPTS} attempts:`, error);
+          // If this is the last attempt, re-throw the error to be handled by the client.
           throw error;
         }
-        console.log(`Attempt ${attempt} failed. Retrying in ${RETRY_DELAY_MS}ms...`);
+        console.log(`Attempt ${attempt} failed. Waiting ${RETRY_DELAY_MS}ms...`);
         await delay(RETRY_DELAY_MS);
       }
     }
-    // This part should be unreachable if the loop is correct, but TypeScript needs it.
+    // This part should be unreachable if the loop logic is correct,
+    // but it's here to satisfy TypeScript and as a fallback.
     throw new Error('Failed to generate skill test after all retries.');
   }
 );
