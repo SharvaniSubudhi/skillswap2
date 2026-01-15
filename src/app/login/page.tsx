@@ -1,44 +1,14 @@
 'use client';
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
-import { Button } from '@/components/ui/button';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Handshake } from 'lucide-react';
-import { useAuth, useUser } from '@/firebase';
-import { initiateEmailSignIn } from '@/firebase';
+import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import Link from 'next/link';
-
-const formSchema = z.object({
-  email: z.string().email({ message: 'Invalid email address.' }),
-  password: z.string().min(1, { message: 'Password is required.' }),
-});
+import { Handshake } from 'lucide-react';
+import { LoginForm } from '@/components/login-form';
 
 export default function LoginPage() {
-  const auth = useAuth();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      email: '',
-      password: '',
-    },
-  });
 
   useEffect(() => {
     if (!isUserLoading && user) {
@@ -46,11 +16,13 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
-    setError(null); // Clear previous errors
-    initiateEmailSignIn(auth, values.email, values.password, (errorMessage) => {
-        setError(errorMessage);
-    });
+  // Render a loading state or nothing while redirecting
+  if (isUserLoading || user) {
+    return (
+        <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
+            <p>Loading...</p>
+        </div>
+    );
   }
 
   return (
@@ -62,53 +34,7 @@ export default function LoginPage() {
                 SkillSwap Connect
             </h1>
         </Link>
-        <Card className="w-full">
-          <CardHeader>
-            <CardTitle>Login</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email</FormLabel>
-                      <FormControl>
-                        <Input placeholder="name@example.com" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Password</FormLabel>
-                      <FormControl>
-                        <Input type="password" placeholder="••••••••" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 {error && <p className="text-sm font-medium text-destructive">{error}</p>}
-                <Button type="submit" className="w-full">
-                  Login
-                </Button>
-              </form>
-            </Form>
-            <div className="mt-4 text-center text-sm">
-                Don't have an account?{' '}
-                <Link href="/signup" className="underline">
-                    Sign up
-                </Link>
-            </div>
-          </CardContent>
-        </Card>
+        <LoginForm />
       </div>
     </div>
   );
