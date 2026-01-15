@@ -52,26 +52,7 @@ const skillTestFlow = ai.defineFlow(
     outputSchema: SkillTestOutputSchema,
   },
   async (input) => {
-    const MAX_RETRIES = 3;
-    const RETRY_DELAY_MS = 4000;
-    const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
-
-    for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
-      try {
-        const {output} = await skillTestPrompt(input);
-        return output!;
-      } catch (error: any) {
-        if (attempt === MAX_RETRIES || !error.message.includes('429')) {
-          console.error(`AI skill test generation failed after ${attempt} attempts:`, error);
-          // Re-throw a more generic error to be handled by the client.
-          throw new Error('Failed to generate skill test. The AI service may be temporarily unavailable.');
-        }
-        console.log(`Rate limit hit on attempt ${attempt}. Retrying in ${RETRY_DELAY_MS}ms...`);
-        await delay(RETRY_DELAY_MS);
-      }
-    }
-
-    // This should not be reachable, but as a fallback, throw an error.
-    throw new Error('Failed to generate skill test after multiple retries.');
+    const {output} = await skillTestPrompt(input);
+    return output!;
   }
 );
